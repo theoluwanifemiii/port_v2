@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -41,7 +41,7 @@ const FAQS = [
   { q: "Do I need to know how to code?", a: "No. You'll learn to build with AI tools, even if code isn't where you start." },
   { q: "Which tools do I need to pay for?", a: "You need at least Claude Pro ($20 a month), which includes Claude Code. Figma, GitHub, Vercel and Convex all have free plans that cover the course." },
   { q: "What if I miss a live session?", a: "Every session is recorded, so you can catch up." },
-  { q: "How do I pay?", a: "Fill in your details, then pay by card, transfer or USSD through Paystack. Your receipt and welcome pack arrive by email." },
+  { q: "How do I pay?", a: "Payment opens soon. Join the waitlist and we'll email you as soon as seats open, with a link to pay by card, transfer or USSD through Paystack. Your receipt and welcome pack arrive by email." },
   { q: "I'm not a designer. Will I keep up?", a: "Yes. It's built for founders and solo builders too. Just come ready to build." },
   { q: "What is the refund policy?", a: "Full refund if you don't join. No refunds once class starts." },
   { q: "Who is PekinsonX?", a: "Our partner on Idea to Real. [PLACEHOLDER]." },
@@ -58,11 +58,11 @@ const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 function OutCard({ n, title, text, accent, children }: { n: string; title: string; text: string; accent?: boolean; children: React.ReactNode }) {
   return (
     <article className="out" style={{ flex: 'none', width: '400px', height: '460px', display: 'flex', flexDirection: 'column', transition: 'transform 0.25s' }}>
-      <div style={{ position: 'relative', height: '300px', borderRadius: '8px', overflow: 'hidden', background: accent ? '#1F3D94' : '#EFF1F5' }}>
+      <div className="out-panel" style={{ position: 'relative', height: '300px', borderRadius: '8px', overflow: 'hidden', background: accent ? '#1F3D94' : '#EFF1F5' }}>
         <div style={{ position: 'absolute', left: '28px', top: '28px', right: '-1px', bottom: '-1px' }}>{children}</div>
       </div>
       <p style={{ margin: '22px 0 0', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>{n}</p>
-      <h3 style={{ margin: '6px 0 0', fontSize: '26px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>{title}</h3>
+      <h3 className="out-title" style={{ margin: '6px 0 0', fontSize: '26px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>{title}</h3>
       <p style={{ margin: '6px 0 0', fontSize: '15px', color: '#6B7280' }}>{text}</p>
     </article>
   );
@@ -177,6 +177,11 @@ export default function Landing() {
   }, []);
   const price = earlyBird ? PRICE_EARLY : PRICE_FULL;
   const [as, setAs] = useState<number[]>([]);
+  // Waitlist form (payments are off until Paystack is verified)
+  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", whatsapp: "", idea: "", company: "" });
+  const [sending, setSending] = useState(false);
+  const [formError, setFormError] = useState("");
+  const field = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const pageRef = useRef<HTMLDivElement>(null);
   const preRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
@@ -374,7 +379,7 @@ export default function Landing() {
       num, title, week, text,
       weekLabel: `${week} · ${WEEK_DATES[week]}`,
       pos: "0" + (i + 1),
-      top: 104 + i * 16 + "px",
+      
       bg: last ? "#1F3D94" : w2 ? "#F6F8FC" : "#FFFFFF",
       border: last ? "#1F3D94" : "#E3E8F2",
       panel: last ? "#19337D" : w2 ? "#EDF1F9" : "#F6F8FC",
@@ -410,9 +415,31 @@ export default function Landing() {
   const bookOpen = book > 0;
   const onForm = book === 1;
   const onSaved = book === 2;
-  const openBook = () => setBook(1);
-  const closeBook = () => setBook(0);
-  const confirm = () => setBook(2);
+  const openBook = () => { setFormError(""); setBook(1); };
+  const closeBook = () => {
+    if (book === 2) { setForm({ firstName: "", lastName: "", email: "", whatsapp: "", idea: "", company: "" }); setAs([]); }
+    setBook(0);
+  };
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (sending) return;
+    setFormError("");
+    setSending(true);
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, roles: joinAs.filter((j) => j.on).map((j) => j.name) }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || "We couldn't save your spot. Please try again.");
+      setBook(2);
+    } catch (err) {
+      setFormError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "We couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <>
@@ -449,36 +476,39 @@ export default function Landing() {
 
 {/* Full-bleed hero backdrop: spans the whole viewport on any screen width */}
 <img className="hero-in hero-sky" src="/assets/f2e534d91da7a147372865a3c06994fa.jpg" alt="" aria-hidden="true" style={{ position: 'absolute', left: '0', top: '90px', width: '100%', height: add(811, '--fit'), objectFit: 'cover', objectPosition: 'center top', display: 'block', WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 34%)', maskImage: 'linear-gradient(180deg, transparent 0%, #000 34%)' }} />
-<div style={{ position: 'relative', width: '1440px', display: 'flow-root', margin: '0 auto', color: '#14181F', fontFamily: '\'DM Sans\', sans-serif' }}>
+<div className="canvas" style={{ position: 'relative', width: '1440px', display: 'flow-root', margin: '0 auto', color: '#14181F', fontFamily: '\'DM Sans\', sans-serif' }}>
+{/* Hero art. On desktop these wrappers are display:contents (no effect); on phones the art becomes one scaled picture under the copy */}
+<div className="hero-art-wrap" aria-hidden="true"><div className="hero-art">
 <img className="hero-in hero-laptop" src="/assets/7d55bd8d7e6798fbb6887d82756cab34.png" alt="An open laptop floating between them" style={{ position: 'absolute', left: '558px', top: add(490, '--lift'), width: '330px', height: '225px', transform: 'rotate(-12deg)', filter: 'drop-shadow(0 10px 14px rgba(20,24,31,0.08))' }} />
 <img className="hero-in hero-man" src="/assets/565bbe4bfff43b3f227022fed1156cf9.png" alt="A painted figure in white robes and a blue sash, reaching down toward the laptop" style={{ position: 'absolute', left: '856px', top: add(232, '--lift'), width: '622px', height: '471px', transform: 'rotate(-13.6deg)', WebkitMaskImage: 'linear-gradient(90deg, #000 82%, transparent 100%)', maskImage: 'linear-gradient(90deg, #000 82%, transparent 100%)' }} />
 <img className="hero-in hero-woman" src="/assets/437098995d9ca65a6e9ae83ad8e9446b.png" alt="A painted figure in white and pale blue silk, reaching up toward the laptop" style={{ position: 'absolute', left: '-98px', top: add(409, '--lift'), width: '709px', height: '559px', transform: 'rotate(-11.3deg)', WebkitMaskImage: 'linear-gradient(90deg, transparent 0%, #000 16%)', maskImage: 'linear-gradient(90deg, transparent 0%, #000 16%)' }} />
 <img className="hero-in hero-cloud" src="/assets/8fa6a38604f1ed7ff663b5b85d30eef7.png" alt="" aria-hidden="true" style={{ position: 'absolute', left: '1050px', top: add(430, '--lift'), width: '520px', height: '450px', pointerEvents: 'none' }} />
 <img className="hero-in hero-cloud" src="/assets/8fa6a38604f1ed7ff663b5b85d30eef7.png" alt="" aria-hidden="true" style={{ position: 'absolute', left: '-60px', top: add(720, '--lift'), width: '380px', height: '329px', transform: 'scaleX(-1)', pointerEvents: 'none' }} />
 <img className="hero-in hero-floor" src="/assets/5cb9a4d35d1bf95522bb8fa34fdd0e4f.png" alt="" aria-hidden="true" style={{ position: 'absolute', left: add(-80, '--bleed', -1), top: add(800, '--fit'), width: add(1600, '--bleed', 2), height: add(496, '--bleed', 0.31), objectFit: 'cover', pointerEvents: 'none' }} />
-<header className="hero-in hero-head" style={{ position: 'absolute', left: '0', right: '0', top: '0', height: '80px', boxSizing: 'border-box', padding: '0 64px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
+</div></div>
+<header className="hero-in hero-head top-head" style={{ position: 'absolute', left: '0', right: '0', top: '0', height: '80px', boxSizing: 'border-box', padding: '0 64px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
 <a href="#" style={{ fontSize: '18px', fontWeight: '600', letterSpacing: '-0.035em' }}>Idea to <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '22px', letterSpacing: '0', color: '#1F3D94' }}>Real</span></a>
-<nav style={{ display: 'flex', gap: '32px', fontSize: '14px', letterSpacing: '-0.01em', color: '#4A5160' }}>
+<nav className="top-nav" style={{ display: 'flex', gap: '32px', fontSize: '14px', letterSpacing: '-0.01em', color: '#4A5160' }}>
 <a className="navl" href="#course">The course</a><a className="navl" href="#curriculum">Curriculum</a><a className="navl" href="#instructor">Instructors</a><a className="navl" href="#faq">FAQ</a>
 </nav>
 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '40px', padding: '0 18px', borderRadius: '999px', background: '#E9EEFA', color: '#1F3D94', fontSize: '14px', fontWeight: '500', letterSpacing: '-0.01em' }}>Book your seat</button>
+<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '40px', padding: '0 18px', borderRadius: '999px', background: '#E9EEFA', color: '#1F3D94', fontSize: '14px', fontWeight: '500', letterSpacing: '-0.01em' }}>Join waitlist</button>
 </div>
 </header>
 <section className="hero-copy" style={{ position: 'absolute', left: '0', right: '0', top: add(136, '--text-lift'), display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
 <span className="hero-in hero-rise" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', height: '30px', padding: '0 12px 0 6px', borderRadius: '999px', background: '#F2F5FC', fontSize: '13px', letterSpacing: '-0.01em', color: '#4A5160' }}><span style={{ display: 'inline-flex', alignItems: 'center', height: '20px', padding: '0 8px', borderRadius: '999px', background: '#FFFFFF', color: '#1F3D94', fontWeight: '600', fontSize: '12px' }}>Cohort 01</span>Starts {START_DATE} · Live online</span>
-<h1 style={{ margin: '22px 0 0', fontSize: '68px', fontWeight: '500', lineHeight: '0.98', letterSpacing: '-0.05em' }}><span className="hero-in hero-rise" style={{ display: 'block' }}>Build with AI</span><span className="hero-in hero-rise" style={{ display: 'block',  fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '80px', letterSpacing: '-0.02em', color: '#1F3D94' }}>without the slop.</span></h1>
-<p className="hero-in hero-rise" style={{ margin: '20px 0 0', width: '548px', fontSize: '18px', lineHeight: '27px', letterSpacing: '-0.015em', color: '#4A5160' }}>Take one idea from a rough brief to a live link in three weeks.<br  />Live online with Claude, Figma and Claude Code. 30 seats only.</p>
-<div className="hero-in hero-rise" style={{ marginTop: '30px', display: 'flex', justifyContent: 'center', gap: '10px' }}>
-<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '15px', fontWeight: '600', letterSpacing: '-0.015em' }}>Book your seat<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
+<h1 className="h-hero" style={{ margin: '22px 0 0', fontSize: '68px', fontWeight: '500', lineHeight: '0.98', letterSpacing: '-0.05em' }}><span className="hero-in hero-rise" style={{ display: 'block' }}>Build with AI</span><span className="hero-in hero-rise" style={{ display: 'block',  fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '80px', letterSpacing: '-0.02em', color: '#1F3D94' }}>without the slop.</span></h1>
+<p className="hero-in hero-rise hero-p" style={{ margin: '20px 0 0', width: '548px', fontSize: '18px', lineHeight: '27px', letterSpacing: '-0.015em', color: '#4A5160' }}>Take one idea from a rough brief to a live link in three weeks.{" "}<br  />Live online with Claude, Figma and Claude Code. 30 seats only.</p>
+<div className="hero-in hero-rise cta-row" style={{ marginTop: '30px', display: 'flex', justifyContent: 'center', gap: '10px' }}>
+<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '15px', fontWeight: '600', letterSpacing: '-0.015em' }}>Join the waitlist<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
 <a className="btn btn-g" href="#curriculum" style={{ display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #E3E6EC', color: '#14181F', fontSize: '15px', fontWeight: '500', letterSpacing: '-0.015em' }}>View curriculum</a>
 </div>
 </section>
-<div aria-hidden="true" style={{ position: 'absolute', left: bleedOut, top: add(790, '--fit'), width: add(1440, '--bleed', 2), bottom: 0, background: 'linear-gradient(180deg, rgba(255,255,255,0) 0px, #FFFFFF 64px)', pointerEvents: 'none' }} />
+<div className="hero-fade" aria-hidden="true" style={{ position: 'absolute', left: bleedOut, top: add(790, '--fit'), width: add(1440, '--bleed', 2), bottom: 0, background: 'linear-gradient(180deg, rgba(255,255,255,0) 0px, #FFFFFF 64px)', pointerEvents: 'none' }} />
 {/* Page content flows from here, so the page is exactly as tall as its content */}
-<div style={{ position: 'relative', marginTop: add(790, '--fit'), width: '1440px' }}>
-<section id="course" className="hero-in hero-strip" aria-label="Tools and partner" style={{ padding: '70px 120px 40px' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '14px' }}>
+<div className="flow" style={{ position: 'relative', marginTop: add(790, '--fit'), width: '1440px' }}>
+<section id="course" className="hero-in hero-strip sec sec-strip" aria-label="Tools and partner" style={{ padding: '70px 120px 40px' }}>
+<div className="strip-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '14px' }}>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>What you'll build with</p>
 <p style={{ margin: '0', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#4A5160' }}>In partnership with <img src="/assets/f144d099162949bb1b920b7209afde40.png" alt="PekinsonX logo" style={{ width: '22px', height: '22px', display: 'block', flex: 'none' }} /><strong style={{ fontWeight: '600', color: '#14181F' }}>PekinsonX</strong></p>
 </div>
@@ -497,76 +527,76 @@ export default function Landing() {
 </div>
 </div>
 </section>
-<section aria-label="The slop problem" style={{ padding: '112px 120px 120px', background: '#FFFFFF', textAlign: 'center' }}>
+<section aria-label="The slop problem" className="sec" style={{ padding: '112px 120px 120px', background: '#FFFFFF', textAlign: 'center' }}>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>The problem</p>
-<h2 style={{ margin: '16px 0 0', fontSize: '64px', fontWeight: '500', lineHeight: '0.98', letterSpacing: '-0.05em' }}>AI made building easy.<br  /><span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '76px', letterSpacing: '-0.02em', color: '#1F3D94' }}>Taste is still the hard part.</span></h2>
-<div aria-label="What slop looks like" style={{ marginTop: '40px', display: 'flex', justifyContent: 'center', gap: '10px' }}>
+<h2 className="h-xl" style={{ margin: '16px 0 0', fontSize: '64px', fontWeight: '500', lineHeight: '0.98', letterSpacing: '-0.05em' }}>AI made building easy.<br  /><span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '76px', letterSpacing: '-0.02em', color: '#1F3D94' }}>Taste is still the hard part.</span></h2>
+<div aria-label="What slop looks like" className="chips" style={{ marginTop: '40px', display: 'flex', justifyContent: 'center', gap: '10px' }}>
 <span className="slop" style={{ display: 'inline-flex', alignItems: 'center', height: '40px', padding: '0 18px', borderRadius: '999px', background: '#F4F5F8', color: '#8A92A3', fontSize: '15px', textDecoration: 'line-through', textDecorationColor: '#1F3D94' }}>Purple gradients</span>
 <span className="slop" style={{ display: 'inline-flex', alignItems: 'center', height: '40px', padding: '0 18px', borderRadius: '999px', background: '#F4F5F8', color: '#8A92A3', fontSize: '15px', textDecoration: 'line-through', textDecorationColor: '#1F3D94' }}>Same layouts</span>
 <span className="slop" style={{ display: 'inline-flex', alignItems: 'center', height: '40px', padding: '0 18px', borderRadius: '999px', background: '#F4F5F8', color: '#8A92A3', fontSize: '15px', textDecoration: 'line-through', textDecorationColor: '#1F3D94' }}>Template buttons</span>
 <span className="slop" style={{ display: 'inline-flex', alignItems: 'center', height: '40px', padding: '0 18px', borderRadius: '999px', background: '#F4F5F8', color: '#8A92A3', fontSize: '15px', textDecoration: 'line-through', textDecorationColor: '#1F3D94' }}>Nothing considered</span>
 </div>
-<p style={{ margin: '32px auto 0', maxWidth: '560px', fontSize: '18px', lineHeight: '28px', letterSpacing: '-0.015em', color: '#4A5160' }}>Anyone can prompt an app now. <span style={{ color: '#14181F', fontWeight: '500' }}>Knowing what good looks like is what sets yours apart.</span></p>
+<p className="lede" style={{ margin: '32px auto 0', maxWidth: '560px', fontSize: '18px', lineHeight: '28px', letterSpacing: '-0.015em', color: '#4A5160' }}>Anyone can prompt an app now. <span style={{ color: '#14181F', fontWeight: '500' }}>Knowing what good looks like is what sets yours apart.</span></p>
 </section>
-<section aria-label="Who it's for" style={{ padding: '112px 120px', background: '#F6F8FC', boxShadow: '0 0 0 100vmax #F6F8FC', clipPath: 'inset(0 -100vmax)' }}>
+<section aria-label="Who it's for" className="sec" style={{ padding: '112px 120px', background: '#F6F8FC', boxShadow: '0 0 0 100vmax #F6F8FC', clipPath: 'inset(0 -100vmax)' }}>
 <p style={{ margin: '0', textAlign: 'center', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>Who it's for</p>
-<h2 style={{ margin: '14px 0 0', textAlign: 'center', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>You have an idea. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Let's give it shape.</span></h2>
-<div style={{ marginTop: '64px', display: 'grid', gridTemplateColumns: '520px minmax(0, 1fr)', gap: '64px', alignItems: 'start' }}>
+<h2 className="h-2" style={{ margin: '14px 0 0', textAlign: 'center', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>You have an idea. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Let's give it shape.</span></h2>
+<div className="who-grid" style={{ marginTop: '64px', display: 'grid', gridTemplateColumns: '520px minmax(0, 1fr)', gap: '64px', alignItems: 'start' }}>
 <div role="tablist" aria-label="Choose who you are" style={{ display: 'flex', flexDirection: 'column', borderTop: '1px solid #DDE2EC' }}>
 {personas.map((p, i) => (<Fragment key={i}>
-<button role="tab" aria-selected={p.selected} onClick={p.pick} style={{ display: 'flex', alignItems: 'baseline', gap: '18px', padding: '22px 0', border: '0', borderBottom: '1px solid #DDE2EC', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: '\'DM Sans\', sans-serif' }}>
+<button role="tab" className="persona" aria-selected={p.selected} onClick={p.pick} style={{ display: 'flex', alignItems: 'baseline', gap: '18px', padding: '22px 0', border: '0', borderBottom: '1px solid #DDE2EC', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: '\'DM Sans\', sans-serif' }}>
 <span style={{ width: '34px', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '22px', color: `${p.numColor}` }}>{p.num}</span>
-<span style={{ fontSize: '44px', fontWeight: '500', letterSpacing: '-0.045em', lineHeight: '1', color: `${p.nameColor}` }}>{p.name}</span>
+<span className="persona-name" style={{ fontSize: '44px', fontWeight: '500', letterSpacing: '-0.045em', lineHeight: '1', color: `${p.nameColor}` }}>{p.name}</span>
 </button>
 </Fragment>))}
 </div>
-<div role="tabpanel" style={{ padding: '36px 40px 40px', background: '#FFFFFF', border: '1px solid #E3E8F2', borderRadius: '6px' }}>
+<div role="tabpanel" className="who-panel" style={{ padding: '36px 40px 40px', background: '#FFFFFF', border: '1px solid #E3E8F2', borderRadius: '6px' }}>
 <p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '26px', color: '#1F3D94' }}>{current.name}</p>
-<p style={{ margin: '16px 0 0', fontSize: '19px', lineHeight: '29px', letterSpacing: '-0.015em', color: '#14181F' }}>{current.now}</p>
+<p className="who-now" style={{ margin: '16px 0 0', fontSize: '19px', lineHeight: '29px', letterSpacing: '-0.015em', color: '#14181F' }}>{current.now}</p>
 <div style={{ marginTop: '28px', paddingTop: '22px', borderTop: '1px solid #E6E8EE' }}>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', color: '#1F3D94' }}>You leave with</p>
-<p style={{ margin: '8px 0 0', fontSize: '17px', lineHeight: '26px', letterSpacing: '-0.012em', color: '#4A5160' }}>{current.leave}</p>
+<p className="who-leave" style={{ margin: '8px 0 0', fontSize: '17px', lineHeight: '26px', letterSpacing: '-0.012em', color: '#4A5160' }}>{current.leave}</p>
 </div>
 </div>
 </div>
 </section>
-<section id="curriculum" aria-label="Curriculum" style={{ padding: '112px 120px 120px', background: '#FFFFFF' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+<section id="curriculum" aria-label="Curriculum" className="sec" style={{ padding: '112px 120px 120px', background: '#FFFFFF' }}>
+<div className="sec-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
 <div>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>Curriculum</p>
-<h2 style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Three weeks. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Seven steps.</span></h2>
+<h2 className="h-2" style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Three weeks. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Seven steps.</span></h2>
 </div>
-<p style={{ margin: '0 0 8px', fontSize: '14px', color: '#8A92A3' }}>Scroll to deal the deck</p>
+<p className="hint" style={{ margin: '0 0 8px', fontSize: '14px', color: '#8A92A3' }}>Scroll to deal the deck</p>
 </div>
 <div className="deck" style={{ marginTop: '56px' }}>
 {steps.map((s, i) => (<Fragment key={i}>
-<article className="card" style={{ position: 'sticky', top: `${s.top}`, marginBottom: '28px', height: '340px', boxSizing: 'border-box', display: 'grid', gridTemplateColumns: '340px minmax(0, 1fr)', borderRadius: '16px', overflow: 'hidden', background: `${s.bg}`, border: `1px solid ${s.border}` }}>
-<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: `${s.panel}` }}>
-<span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '180px', lineHeight: '1', color: `${s.numColor}` }}>{s.num}</span>
+<article className="card" style={{ position: 'sticky', top: `calc(var(--deck-top) + ${i * 16}px)`, marginBottom: '28px', height: '340px', boxSizing: 'border-box', display: 'grid', gridTemplateColumns: '340px minmax(0, 1fr)', borderRadius: '16px', overflow: 'hidden', background: `${s.bg}`, border: `1px solid ${s.border}` }}>
+<div className="card-num" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: `${s.panel}` }}>
+<span className="card-numeral" style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '180px', lineHeight: '1', color: `${s.numColor}` }}>{s.num}</span>
 </div>
-<div style={{ padding: '44px 56px', display: 'flex', flexDirection: 'column' }}>
+<div className="card-body" style={{ padding: '44px 56px', display: 'flex', flexDirection: 'column' }}>
 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
 <span style={{ display: 'inline-flex', alignItems: 'center', height: '28px', padding: '0 12px', borderRadius: '999px', background: `${s.chipBg}`, color: `${s.chipFg}`, fontSize: '12px', fontWeight: '600', letterSpacing: '0.02em' }}>{s.weekLabel}</span>
 <span style={{ fontSize: '13px', color: `${s.muted}`, fontVariantNumeric: 'tabular-nums' }}>{s.pos} / 07</span>
 </div>
-<h3 style={{ margin: 'auto 0 0', fontSize: '52px', fontWeight: '500', letterSpacing: '-0.045em', lineHeight: '1', color: `${s.fg}` }}>{s.title}</h3>
-<p style={{ margin: '14px 0 0', maxWidth: '560px', fontSize: '19px', lineHeight: '28px', letterSpacing: '-0.015em', color: `${s.muted}` }}>{s.text}</p>
+<h3 className="card-title" style={{ margin: 'auto 0 0', fontSize: '52px', fontWeight: '500', letterSpacing: '-0.045em', lineHeight: '1', color: `${s.fg}` }}>{s.title}</h3>
+<p className="card-text" style={{ margin: '14px 0 0', maxWidth: '560px', fontSize: '19px', lineHeight: '28px', letterSpacing: '-0.015em', color: `${s.muted}` }}>{s.text}</p>
 </div>
 </article>
 </Fragment>))}
 </div>
 <div style={{ marginTop: '28px', display: 'flex', justifyContent: 'center' }}>
-<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '15px', fontWeight: '600', letterSpacing: '-0.015em' }}>Book your seat<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
+<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '15px', fontWeight: '600', letterSpacing: '-0.015em' }}>Join the waitlist<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
 </div>
 </section>
-<section id="leave" aria-label="What you leave with" className="hs" style={{ position: 'relative', height: '853px', marginLeft: bleedOut, marginRight: bleedOut, background: '#F6F8FC', viewTimelineName: '--hs', viewTimelineAxis: 'block' }}>
+<section id="leave" aria-label="What you leave with" className="hs leave" style={{ position: 'relative', height: '853px', marginLeft: bleedOut, marginRight: bleedOut, background: '#F6F8FC', viewTimelineName: '--hs', viewTimelineAxis: 'block' }}>
 <div className="hs-pin" style={{ position: 'relative', height: '853px', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-<div style={{ padding: `0 ${add(120, '--bleed')}`, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+<div className="sec-head leave-head" style={{ padding: `0 ${add(120, '--bleed')}`, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
 <div>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>What you leave with</p>
-<h2 style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Not just lessons. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Something to show.</span></h2>
+<h2 className="h-2" style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Not just lessons. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Something to show.</span></h2>
 </div>
-<p style={{ margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#8A92A3' }}>Keep scrolling <svg width="18" height="10" viewBox="0 0 18 10"><path d="M0 5h16M12 1l4 4-4 4" fill="none" stroke="#8A92A3" strokeWidth="1.3"></path></svg></p>
+<p className="hint" style={{ margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#8A92A3' }}>Keep scrolling <svg width="18" height="10" viewBox="0 0 18 10"><path d="M0 5h16M12 1l4 4-4 4" fill="none" stroke="#8A92A3" strokeWidth="1.3"></path></svg></p>
 </div>
 <div className="hs-track" style={{ marginTop: '48px', display: 'flex', gap: '24px', padding: `0 ${add(120, '--bleed')}`, width: 'max-content' }}>
 {/* Each card shows a cropped "window" of the real thing you leave with */}
@@ -647,61 +677,61 @@ export default function Landing() {
 </div>
 </div>
 </section>
-<section id="instructor" aria-label="Instructors" style={{ padding: '112px 120px', background: '#FFFFFF' }}>
+<section id="instructor" aria-label="Instructors" className="sec" style={{ padding: '112px 120px', background: '#FFFFFF' }}>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>Your instructors</p>
-<h2 style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Two builders. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>One room.</span></h2>
-<div style={{ marginTop: '48px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px' }}>
+<h2 className="h-2" style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Two builders. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>One room.</span></h2>
+<div className="inst-grid" style={{ marginTop: '48px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px' }}>
 <article className="inst" style={{ transition: 'transform 0.25s' }}>
-<div style={{ height: '460px', borderRadius: '8px', background: 'url("/assets/c3735da2b90c9fbfe34bf421c9351434.webp") -294px -227px / 1095px auto no-repeat, #E2DCAE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', color: '#6B7280' }}><br  /></div>
-<div style={{ marginTop: '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-<h3 style={{ margin: '0', fontSize: '30px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>Oluwanifemi Osunsanya</h3>
+<div className="inst-photo inst-olu" style={{ height: '460px', borderRadius: '8px', background: 'url("/assets/c3735da2b90c9fbfe34bf421c9351434.webp") -294px -227px / 1095px auto no-repeat, #E2DCAE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', color: '#6B7280' }}><br  /></div>
+<div className="inst-head" style={{ marginTop: '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+<h3 className="inst-name" style={{ margin: '0', fontSize: '30px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>Oluwanifemi Osunsanya</h3>
 <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '20px', color: '#1F3D94' }}>Senior product designer</span>
 </div>
 <p style={{ margin: '8px 0 0', maxWidth: '480px', fontSize: '16px', lineHeight: '25px', color: '#4A5160' }}>Designs and ships fintech and internal tools. Built MomentOS on his own, end to end.</p>
 </article>
 <article className="inst" style={{ transition: 'transform 0.25s' }}>
-<div style={{ height: '460px', borderRadius: '8px', background: 'url("/assets/59b95ed1deb87fa08f6d129c54cb4f7b.jpg") center -24px / auto 566px no-repeat, #1A2133', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', color: '#6B7280' }}><br  /></div>
-<div style={{ marginTop: '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-<h3 style={{ margin: '0', fontSize: '30px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>Kehinde Okunola</h3>
+<div className="inst-photo inst-ken" style={{ height: '460px', borderRadius: '8px', background: 'url("/assets/59b95ed1deb87fa08f6d129c54cb4f7b.jpg") center -24px / auto 566px no-repeat, #1A2133', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', color: '#6B7280' }}><br  /></div>
+<div className="inst-head" style={{ marginTop: '22px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+<h3 className="inst-name" style={{ margin: '0', fontSize: '30px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>Kehinde Okunola</h3>
 <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '20px', color: '#1F3D94' }}>Lead product designer</span>
 </div>
-<p style={{ margin: '8px 0 0', maxWidth: '480px', fontSize: '16px', lineHeight: '25px', color: '#4A5160', width: '653px' }}>Product Designer and Design Lead who has led design at 15+ organisations across Nigeria, the UK, the USA and Australia, in fintech, digital banking, cross-border payments, health tech, marketplaces and SaaS.</p>
+<p style={{ margin: '8px 0 0', maxWidth: '480px', fontSize: '16px', lineHeight: '25px', color: '#4A5160' }}>Product Designer and Design Lead who has led design at 15+ organisations across Nigeria, the UK, the USA and Australia, in fintech, digital banking, cross-border payments, health tech, marketplaces and SaaS.</p>
 </article>
 </div>
 </section>
-<section id="pricing" aria-label="Price and details" style={{ position: 'relative', overflow: 'hidden', marginLeft: bleedOut, marginRight: bleedOut, padding: `112px ${add(120, '--bleed')} 120px` }}>
+<section id="pricing" aria-label="Price and details" className="sec pricing" style={{ position: 'relative', overflow: 'hidden', marginLeft: bleedOut, marginRight: bleedOut, padding: `112px ${add(120, '--bleed')} 120px` }}>
 <img src="/assets/f2e534d91da7a147372865a3c06994fa.jpg" alt="" aria-hidden="true" style={{ position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'cover', WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 30%, #000 72%, transparent 100%)', maskImage: 'linear-gradient(180deg, transparent 0%, #000 30%, #000 72%, transparent 100%)' }} />
-<div style={{ position: 'relative', margin: '0 auto', width: '720px', padding: '48px 56px 44px', background: 'rgba(255,255,255,0.95)', border: '1px solid #E3E8F2', borderRadius: '8px', textAlign: 'center' }}>
+<div className="price-card" style={{ position: 'relative', margin: '0 auto', width: '720px', padding: '48px 56px 44px', background: 'rgba(255,255,255,0.95)', border: '1px solid #E3E8F2', borderRadius: '8px', textAlign: 'center' }}>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>Cohort 01</p>
-<h2 style={{ margin: '14px 0 0', fontSize: '44px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>A small cohort. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '52px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Real attention.</span></h2>
-<div style={{ marginTop: '32px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', borderTop: '1px solid #E6E8EE', borderBottom: '1px solid #E6E8EE' }}>
+<h2 className="h-price" style={{ margin: '14px 0 0', fontSize: '44px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>A small cohort. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '52px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Real attention.</span></h2>
+<div className="stats" style={{ marginTop: '32px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', borderTop: '1px solid #E6E8EE', borderBottom: '1px solid #E6E8EE' }}>
 <div style={{ padding: '18px 8px' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>3</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>weeks</p></div>
 <div style={{ padding: '18px 8px', borderLeft: '1px solid #E6E8EE' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>100%</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>live online</p></div>
 <div style={{ padding: '18px 8px', borderLeft: '1px solid #E6E8EE' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>30</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>seats only</p></div>
 <div style={{ padding: '18px 8px', borderLeft: '1px solid #E6E8EE' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>All</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>sessions recorded</p></div>
 </div>
-<div style={{ marginTop: '28px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' }}>
+<div className="prices" style={{ marginTop: '28px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' }}>
 <div style={{ padding: '22px 20px', borderRadius: '8px', background: earlyBird ? '#F2F5FC' : '#FFFFFF', boxShadow: `inset 0 0 0 1px ${earlyBird ? '#B9C6E6' : '#E6E8EE'}`, textAlign: 'left' }}>
 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span style={{ fontSize: '13px', fontWeight: '600', color: earlyBird ? '#1F3D94' : '#8A92A3' }}>Early bird</span><span style={{ height: '22px', padding: '0 9px', display: 'inline-flex', alignItems: 'center', borderRadius: '999px', background: earlyBird ? '#1F3D94' : '#EEF1F6', color: earlyBird ? '#FFFFFF' : '#8A92A3', fontSize: '11px', fontWeight: '600' }}>{earlyBird ? 'Save ₦50,000' : 'Ended'}</span></div>
-<p style={{ margin: '10px 0 0', fontSize: '40px', fontWeight: '500', letterSpacing: '-0.045em', color: earlyBird ? '#14181F' : '#8A92A3', textDecoration: earlyBird ? 'none' : 'line-through' }}>{PRICE_EARLY}</p>
+<p className="price-num" style={{ margin: '10px 0 0', fontSize: '40px', fontWeight: '500', letterSpacing: '-0.045em', color: earlyBird ? '#14181F' : '#8A92A3', textDecoration: earlyBird ? 'none' : 'line-through' }}>{PRICE_EARLY}</p>
 <p style={{ margin: '2px 0 0', fontSize: '13px', color: earlyBird ? '#4A5160' : '#8A92A3' }}>{earlyBird ? `Until ${EARLY_BIRD_LABEL}` : `Ended ${EARLY_BIRD_LABEL}`}</p>
 </div>
 <div style={{ padding: '22px 20px', borderRadius: '8px', background: earlyBird ? '#FFFFFF' : '#F2F5FC', boxShadow: `inset 0 0 0 1px ${earlyBird ? '#E6E8EE' : '#B9C6E6'}`, textAlign: 'left' }}>
 <span style={{ fontSize: '13px', fontWeight: '600', color: earlyBird ? '#8A92A3' : '#1F3D94' }}>Cohort price</span>
-<p style={{ margin: '10px 0 0', fontSize: '40px', fontWeight: '500', letterSpacing: '-0.045em', color: earlyBird ? '#8A92A3' : '#14181F' }}>{PRICE_FULL}</p>
+<p className="price-num" style={{ margin: '10px 0 0', fontSize: '40px', fontWeight: '500', letterSpacing: '-0.045em', color: earlyBird ? '#8A92A3' : '#14181F' }}>{PRICE_FULL}</p>
 <p style={{ margin: '2px 0 0', fontSize: '13px', color: earlyBird ? '#8A92A3' : '#4A5160' }}>{earlyBird ? 'After early bird' : 'Seats still open'}</p>
 </div>
 </div>
 <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'center' }}>
-<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '52px', padding: '0 30px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '16px', fontWeight: '600', letterSpacing: '-0.015em' }}>{earlyBird ? 'Book early bird seat' : 'Book your seat'}<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
+<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '52px', padding: '0 30px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '16px', fontWeight: '600', letterSpacing: '-0.015em' }}>Join the waitlist<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
 </div>
 <p style={{ margin: '20px 0 0', fontSize: '13px', lineHeight: '20px', color: '#6B7280' }}>Full refund if you don't join. No refunds once class starts.</p>
 </div>
 </section>
-<section id="faq" aria-label="FAQ" style={{ padding: '112px 120px', background: '#FFFFFF', display: 'grid', gridTemplateColumns: '420px minmax(0, 1fr)', gap: '80px', alignItems: 'start' }}>
+<section id="faq" aria-label="FAQ" className="sec faq-grid" style={{ padding: '112px 120px', background: '#FFFFFF', display: 'grid', gridTemplateColumns: '420px minmax(0, 1fr)', gap: '80px', alignItems: 'start' }}>
 <div>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>FAQ</p>
-<h2 style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Good questions.<br  /><span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Short answers.</span></h2>
+<h2 className="h-2" style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Good questions.<br  /><span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>Short answers.</span></h2>
 </div>
 <div style={{ borderTop: '1px solid #E6E8EE' }}>
 {faqs.map((f, i) => (<Fragment key={i}>
@@ -711,40 +741,40 @@ export default function Landing() {
 <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{ flex: 'none', transform: `rotate(${f.rot}deg)`, transition: 'transform 0.2s' }}><path d="M9 3v12M3 9h12" stroke="#1F3D94" strokeWidth="1.5" strokeLinecap="round"></path></svg>
 </button>
 {f.open && (<>
-<p style={{ margin: '0', padding: '0 60px 24px 0', fontSize: '16px', lineHeight: '25px', letterSpacing: '-0.01em', color: '#4A5160' }}>{f.a}</p>
+<p className="faq-a" style={{ margin: '0', padding: '0 60px 24px 0', fontSize: '16px', lineHeight: '25px', letterSpacing: '-0.01em', color: '#4A5160' }}>{f.a}</p>
 </>)}
 </div>
 </Fragment>))}
 </div>
 </section>
-<section aria-label="Final call" style={{ position: 'relative', overflow: 'hidden', height: '560px', marginLeft: bleedOut, marginRight: bleedOut, textAlign: 'center' }}>
+<section aria-label="Final call" className="final" style={{ position: 'relative', overflow: 'hidden', height: '560px', marginLeft: bleedOut, marginRight: bleedOut, textAlign: 'center' }}>
 <img src="/assets/f2e534d91da7a147372865a3c06994fa.jpg" alt="" aria-hidden="true" style={{ position: 'absolute', left: '0', top: '0', width: '100%', height: '811px', objectFit: 'cover', objectPosition: 'center top', WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 45%)', maskImage: 'linear-gradient(180deg, transparent 0%, #000 45%)' }} />
-<img src="/assets/5cb9a4d35d1bf95522bb8fa34fdd0e4f.png" alt="" aria-hidden="true" style={{ position: 'absolute', left: '-80px', top: '370px', width: 'calc(100% + 160px)', height: add(496, '--bleed', 0.31), objectFit: 'cover' }} />
-<div style={{ position: 'relative', paddingTop: '120px' }}>
-<h2 style={{ margin: '0', fontSize: '64px', fontWeight: '500', lineHeight: '0.98', letterSpacing: '-0.05em' }}>You have the idea.<br  /><span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '76px', letterSpacing: '-0.02em', color: '#1F3D94' }}>Now make it real.</span></h2>
+<img className="final-floor" src="/assets/5cb9a4d35d1bf95522bb8fa34fdd0e4f.png" alt="" aria-hidden="true" style={{ position: 'absolute', left: '-80px', top: '370px', width: 'calc(100% + 160px)', height: add(496, '--bleed', 0.31), objectFit: 'cover' }} />
+<div className="final-inner" style={{ position: 'relative', paddingTop: '120px' }}>
+<h2 className="h-xl" style={{ margin: '0', fontSize: '64px', fontWeight: '500', lineHeight: '0.98', letterSpacing: '-0.05em' }}>You have the idea.<br  /><span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '76px', letterSpacing: '-0.02em', color: '#1F3D94' }}>Now make it real.</span></h2>
 <p style={{ margin: '20px auto 0', fontSize: '18px', lineHeight: '27px', letterSpacing: '-0.015em', color: '#4A5160' }}>30 seats. 3 weeks. One real project.</p>
-<div style={{ marginTop: '28px', display: 'flex', justifyContent: 'center', gap: '10px' }}>
-<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '15px', fontWeight: '600', letterSpacing: '-0.015em' }}>Book your seat<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
+<div className="cta-row" style={{ marginTop: '28px', display: 'flex', justifyContent: 'center', gap: '10px' }}>
+<button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '15px', fontWeight: '600', letterSpacing: '-0.015em' }}>Join the waitlist<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
 <a className="btn btn-g" href="#curriculum" style={{ display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #E3E6EC', color: '#14181F', fontSize: '15px', fontWeight: '500', letterSpacing: '-0.015em' }}>View curriculum</a>
 </div>
 </div>
 </section>
-<footer style={{ padding: '48px 120px 0', background: '#FFFFFF', borderTop: '1px solid #E6E8EE' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '40px' }}>
+<footer className="sec foot" style={{ padding: '48px 120px 0', background: '#FFFFFF', borderTop: '1px solid #E6E8EE' }}>
+<div className="foot-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '40px' }}>
 <div>
 <p style={{ margin: '0', fontSize: '20px', fontWeight: '600', letterSpacing: '-0.035em' }}>Idea to <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '24px', letterSpacing: '0', color: '#1F3D94' }}>Real</span></p>
 <p style={{ margin: '10px 0 0', fontSize: '14px', color: '#4A5160' }}>Build with AI, with taste.</p>
 </div>
-<nav aria-label="Footer" style={{ display: 'flex', gap: '28px', fontSize: '14px', color: '#4A5160' }}>
+<nav aria-label="Footer" className="foot-nav" style={{ display: 'flex', gap: '28px', fontSize: '14px', color: '#4A5160' }}>
 <a className="ftl" href="#course">The course</a><a className="ftl" href="#curriculum">Curriculum</a><a className="ftl" href="#instructor">Instructors</a><a className="ftl" href="#faq">FAQ</a>
 </nav>
-<div style={{ textAlign: 'right', fontSize: '14px', lineHeight: '22px', color: '#4A5160' }}>
-<p style={{ margin: '0', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px' }}>In partnership with <img src="/assets/f144d099162949bb1b920b7209afde40.png" alt="PekinsonX logo" style={{ width: '20px', height: '20px', display: 'block', flex: 'none' }} /><span style={{ color: '#14181F', fontWeight: '500' }}>PekinsonX</span></p>
+<div className="foot-meta" style={{ textAlign: 'right', fontSize: '14px', lineHeight: '22px', color: '#4A5160' }}>
+<p className="foot-partner" style={{ margin: '0', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px' }}>In partnership with <img src="/assets/f144d099162949bb1b920b7209afde40.png" alt="PekinsonX logo" style={{ width: '20px', height: '20px', display: 'block', flex: 'none' }} /><span style={{ color: '#14181F', fontWeight: '500' }}>PekinsonX</span></p>
 <p style={{ margin: '0' }}>[CONTACT EMAIL] · [SOCIAL LINKS]</p>
 </div>
 </div>
 {/* Live details + back to top */}
-<div style={{ marginTop: '40px', paddingTop: '18px', borderTop: '1px dashed #E6E8EE', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>
+<div className="foot-bar" style={{ marginTop: '40px', paddingTop: '18px', borderTop: '1px dashed #E6E8EE', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>
 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><span className="ft-live" aria-hidden="true"></span>Lagos <span style={{ color: '#14181F', fontVariantNumeric: 'tabular-nums' }}>{lagosTime}</span> WAT</span>
 <span>{cohortStatus}</span>
 <button className="ft-top" onClick={toTop} style={{ border: '0', background: 'none', padding: '0', cursor: 'pointer', fontFamily: MONO, fontSize: '12px', color: '#4A5160', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>Back to top<span className="ft-top-arrow" aria-hidden="true"><svg width="10" height="12" viewBox="0 0 10 12"><path d="M5 11V1M1 5l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.3"></path></svg></span></button>
@@ -756,34 +786,35 @@ export default function Landing() {
 </footer>
 </div>
 {bookOpen && (<>
-<div role="dialog" aria-modal="true" aria-label="Book your seat" style={{ position: 'absolute', top: 0, bottom: 0, left: bleedOut, right: bleedOut, zIndex: '50', background: 'rgba(20,24,31,0.42)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
-<div style={{ position: 'sticky', top: '32px', margin: '32px auto 0', width: '640px', boxSizing: 'border-box', padding: '36px 40px 30px', borderRadius: '20px', background: '#FFFFFF', boxShadow: '0 0 0 1px rgba(20,24,31,0.06)' }}>
-{onForm && (<>
+<div role="dialog" aria-modal="true" aria-label="Join the waitlist" className="dialog" data-lenis-prevent style={{ position: 'absolute', top: 0, bottom: 0, left: bleedOut, right: bleedOut, zIndex: '50', background: 'rgba(20,24,31,0.42)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
+<div className="dialog-card" style={{ position: 'sticky', top: '32px', margin: '32px auto 0', width: '640px', boxSizing: 'border-box', padding: '36px 40px 30px', borderRadius: '20px', background: '#FFFFFF', boxShadow: '0 0 0 1px rgba(20,24,31,0.06)' }}>
+{onForm && (<form onSubmit={submit}>
 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-<div><p style={{ margin: '0', fontSize: '12px', fontWeight: '600', letterSpacing: '0.02em', color: '#1F3D94' }}>STEP 1 OF 2 · YOUR DETAILS</p>
-<h2 style={{ margin: '8px 0 0', fontSize: '32px', fontWeight: '500', letterSpacing: '-0.045em', lineHeight: '1.05', color: '#14181F' }}>Save your seat. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '36px', letterSpacing: '-0.01em', color: '#1F3D94' }}>Then pay.</span></h2></div>
-<button aria-label="Close" onClick={closeBook} style={{ width: '36px', height: '36px', border: '0', borderRadius: '50%', boxShadow: 'inset 0 0 0 1px #E3E6EC', background: '#FFFFFF', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="#4A5160" strokeWidth="1.4"></path></svg></button>
+<div><p style={{ margin: '0', fontSize: '12px', fontWeight: '600', letterSpacing: '0.02em', color: '#1F3D94' }}>COHORT 01 · WAITLIST</p>
+<h2 className="dialog-h" style={{ margin: '8px 0 0', fontSize: '32px', fontWeight: '500', letterSpacing: '-0.045em', lineHeight: '1.05', color: '#14181F' }}>Join the waitlist. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '36px', letterSpacing: '-0.01em', color: '#1F3D94' }}>Hear first.</span></h2></div>
+<button type="button" aria-label="Close" onClick={closeBook} style={{ width: '36px', height: '36px', border: '0', borderRadius: '50%', boxShadow: 'inset 0 0 0 1px #E3E6EC', background: '#FFFFFF', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="#4A5160" strokeWidth="1.4"></path></svg></button>
 </div>
-<div style={{ marginTop: '26px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}><label style={{ display: 'block' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '6px' }}>First name</span><span className="inp" style={{ display: 'flex', alignItems: 'center', height: '46px', padding: '0 14px', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC' }}><input type="text" placeholder="Adaeze" style={{ flex: '1', minWidth: '0', border: '0', outline: '0', background: 'transparent', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', color: '#14181F' }} /></span></label><label style={{ display: 'block' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '6px' }}>Last name</span><span className="inp" style={{ display: 'flex', alignItems: 'center', height: '46px', padding: '0 14px', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC' }}><input type="text" placeholder="Okafor" style={{ flex: '1', minWidth: '0', border: '0', outline: '0', background: 'transparent', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', color: '#14181F' }} /></span></label><label style={{ display: 'block' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '6px' }}>Email</span><span className="inp" style={{ display: 'flex', alignItems: 'center', height: '46px', padding: '0 14px', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC' }}><input type="email" placeholder="you@example.com" style={{ flex: '1', minWidth: '0', border: '0', outline: '0', background: 'transparent', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', color: '#14181F' }} /></span></label><label style={{ display: 'block' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '6px' }}>WhatsApp number</span><span className="inp" style={{ display: 'flex', alignItems: 'center', height: '46px', padding: '0 14px', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC' }}><span style={{ paddingRight: '10px', marginRight: '10px', borderRight: '1px solid #E6E8EE', color: '#4A5160', fontSize: '15px' }}>+234</span><input type="tel" placeholder="803 000 1234" style={{ flex: '1', minWidth: '0', border: '0', outline: '0', background: 'transparent', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', color: '#14181F' }} /></span></label></div>
+<div className="form-grid" style={{ marginTop: '26px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}><label style={{ display: 'block' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '6px' }}>First name</span><span className="inp" style={{ display: 'flex', alignItems: 'center', height: '46px', padding: '0 14px', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC' }}><input type="text" name="given-name" autoComplete="given-name" required maxLength={80} value={form.firstName} onChange={field("firstName")} placeholder="Adaeze" style={{ flex: '1', minWidth: '0', border: '0', outline: '0', background: 'transparent', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', color: '#14181F' }} /></span></label><label style={{ display: 'block' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '6px' }}>Last name <span style={{ fontWeight: '400', color: '#8A92A3' }}>(optional)</span></span><span className="inp" style={{ display: 'flex', alignItems: 'center', height: '46px', padding: '0 14px', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC' }}><input type="text" name="family-name" autoComplete="family-name" maxLength={80} value={form.lastName} onChange={field("lastName")} placeholder="Okafor" style={{ flex: '1', minWidth: '0', border: '0', outline: '0', background: 'transparent', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', color: '#14181F' }} /></span></label><label style={{ display: 'block' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '6px' }}>Email</span><span className="inp" style={{ display: 'flex', alignItems: 'center', height: '46px', padding: '0 14px', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC' }}><input type="email" name="email" autoComplete="email" required maxLength={320} value={form.email} onChange={field("email")} placeholder="you@example.com" style={{ flex: '1', minWidth: '0', border: '0', outline: '0', background: 'transparent', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', color: '#14181F' }} /></span></label><label style={{ display: 'block' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '6px' }}>WhatsApp number <span style={{ fontWeight: '400', color: '#8A92A3' }}>(optional)</span></span><span className="inp" style={{ display: 'flex', alignItems: 'center', height: '46px', padding: '0 14px', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC' }}><span style={{ paddingRight: '10px', marginRight: '10px', borderRight: '1px solid #E6E8EE', color: '#4A5160', fontSize: '15px' }}>+234</span><input type="tel" name="tel" autoComplete="tel-national" inputMode="tel" maxLength={20} value={form.whatsapp} onChange={field("whatsapp")} placeholder="803 000 1234" style={{ flex: '1', minWidth: '0', border: '0', outline: '0', background: 'transparent', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', color: '#14181F' }} /></span></label></div>
 <div style={{ marginTop: '24px' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '8px' }}>I'm joining as a <span style={{ fontWeight: '400', color: '#8A92A3' }}>(tick all that fit)</span></span>
-<div role="group" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' }}>{joinAs.map((j, i) => (<Fragment key={i}><button className="as" role="checkbox" aria-checked={j.on} onClick={j.pick} style={{ display: 'flex', alignItems: 'center', gap: '10px', height: '50px', padding: '0 16px', border: '0', borderRadius: '10px', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', fontWeight: '500', textAlign: 'left', background: `${j.bg}`, color: `${j.fg}`, boxShadow: `${j.ring}` }}><span style={{ width: '18px', height: '18px', boxSizing: 'border-box', borderRadius: '5px', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `${j.boxBg}`, boxShadow: `${j.boxRing}` }}><svg width="11" height="9" viewBox="0 0 11 9" style={{ opacity: `${j.tick}` }}><path d="M1 4.5l3 3L10 1" fill="none" stroke="#fff" strokeWidth="1.6"></path></svg></span>{j.name}</button></Fragment>))}</div>
+<div role="group" className="as-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' }}>{joinAs.map((j, i) => (<Fragment key={i}><button type="button" className="as" role="checkbox" aria-checked={j.on} onClick={j.pick} style={{ display: 'flex', alignItems: 'center', gap: '10px', height: '50px', padding: '0 16px', border: '0', borderRadius: '10px', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', fontWeight: '500', textAlign: 'left', background: `${j.bg}`, color: `${j.fg}`, boxShadow: `${j.ring}` }}><span style={{ width: '18px', height: '18px', boxSizing: 'border-box', borderRadius: '5px', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `${j.boxBg}`, boxShadow: `${j.boxRing}` }}><svg width="11" height="9" viewBox="0 0 11 9" style={{ opacity: `${j.tick}` }}><path d="M1 4.5l3 3L10 1" fill="none" stroke="#fff" strokeWidth="1.6"></path></svg></span>{j.name}</button></Fragment>))}</div>
 </div>
-<div style={{ marginTop: '22px' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '8px' }}>What do you want to build? <span style={{ fontWeight: '400', color: '#8A92A3' }}>(optional)</span></span><textarea data-lenis-prevent className="inp" rows={4} placeholder="Tell us about the idea. A few lines is plenty." style={{ display: 'block', boxSizing: 'border-box', width: '100%', minWidth: '50%', maxWidth: '100%', height: '104px', minHeight: '80px', maxHeight: '280px', resize: 'both', padding: '12px 14px', border: '0', outline: '0', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', lineHeight: '23px', color: '#14181F' }}></textarea></div>
+<div style={{ marginTop: '22px' }}><span style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#4A5160', marginBottom: '8px' }}>What do you want to build? <span style={{ fontWeight: '400', color: '#8A92A3' }}>(optional)</span></span><textarea data-lenis-prevent className="inp" rows={4} name="idea" maxLength={2000} value={form.idea} onChange={field("idea")} placeholder="Tell us about the idea. A few lines is plenty." style={{ display: 'block', boxSizing: 'border-box', width: '100%', minWidth: '50%', maxWidth: '100%', height: '104px', minHeight: '80px', maxHeight: '280px', resize: 'both', padding: '12px 14px', border: '0', outline: '0', borderRadius: '10px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', lineHeight: '23px', color: '#14181F' }}></textarea></div>
 <div style={{ marginTop: '24px', paddingTop: '22px', borderTop: '1px solid #EEF1F6' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderRadius: '10px', background: '#F2F5FC' }}>
-<div><span style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#1F3D94' }}>{earlyBird ? 'Early bird seat' : 'Cohort seat'}</span><span style={{ fontSize: '13px', color: '#4A5160' }}>Cohort 01 · Starts {START_DATE} · Live online</span></div>
+<div><span style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#1F3D94' }}>Cohort 01 · Starts {START_DATE} · Live online</span><span style={{ fontSize: '13px', color: '#4A5160' }}>No payment today. We'll email you when seats open.</span></div>
 <span style={{ fontSize: '24px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>{price}</span>
 </div></div>
-<label style={{ marginTop: '16px', display: 'flex', gap: '10px', alignItems: 'center', fontSize: '13px', color: '#4A5160', cursor: 'pointer' }}><input type="checkbox" style={{ width: '18px', height: '18px', margin: '0', accentColor: '#1F3D94' }} />I understand refunds aren't available once class starts.</label>
-<button onClick={confirm} className="btn btn-s" style={{ marginTop: '18px', width: '100%', height: '52px', border: '0', borderRadius: '999px', cursor: 'pointer', background: '#1F3D94', color: '#FFFFFF', fontFamily: '\'DM Sans\', sans-serif', fontSize: '16px', fontWeight: '600', letterSpacing: '-0.015em' }}>Confirm and pay {price}</button>
-</>)}
+<div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}><label>Company<input type="text" name="company" tabIndex={-1} autoComplete="off" value={form.company} onChange={field("company")} /></label></div>
+{formError && <p role="alert" style={{ margin: '16px 0 0', padding: '10px 14px', borderRadius: '10px', background: '#FDF1F1', color: '#A12C2C', fontSize: '14px', lineHeight: '20px' }}>{formError}</p>}
+<button type="submit" disabled={sending} aria-busy={sending} className="btn btn-s" style={{ marginTop: '18px', width: '100%', height: '52px', border: '0', borderRadius: '999px', cursor: sending ? 'progress' : 'pointer', opacity: sending ? 0.7 : 1, background: '#1F3D94', color: '#FFFFFF', fontFamily: '\'DM Sans\', sans-serif', fontSize: '16px', fontWeight: '600', letterSpacing: '-0.015em' }}>{sending ? 'Joining…' : 'Join the waitlist'}</button>
+</form>)}
 {onSaved && (<>
-<div style={{ display: 'flex', justifyContent: 'flex-end' }}><button aria-label="Close" onClick={closeBook} style={{ width: '36px', height: '36px', border: '0', borderRadius: '50%', boxShadow: 'inset 0 0 0 1px #E3E6EC', background: '#FFFFFF', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="#4A5160" strokeWidth="1.4"></path></svg></button></div>
+<div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" aria-label="Close" onClick={closeBook} style={{ width: '36px', height: '36px', border: '0', borderRadius: '50%', boxShadow: 'inset 0 0 0 1px #E3E6EC', background: '#FFFFFF', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke="#4A5160" strokeWidth="1.4"></path></svg></button></div>
 <div style={{ textAlign: 'center', padding: '8px 8px 12px' }}>
 <span style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#E9EEFA', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10l7 7L24 2" fill="none" stroke="#1F3D94" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"></path></svg></span>
-<p style={{ margin: '20px 0 0', fontSize: '12px', fontWeight: '600', letterSpacing: '0.02em', color: '#1F3D94' }}>STEP 2 OF 2 · PAYMENT</p>
-<h2 style={{ margin: '8px 0 0', fontSize: '32px', fontWeight: '500', letterSpacing: '-0.045em', color: '#14181F' }}>Details saved. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '36px', color: '#1F3D94' }}>Opening checkout.</span></h2>
-<p style={{ margin: '12px auto 0', maxWidth: '380px', fontSize: '15px', lineHeight: '23px', color: '#4A5160' }}>Paystack will open in a moment. If you close it, we'll hold your details and send you a link to finish.</p>
-<div style={{ margin: '22px auto 0', width: '220px', height: '4px', borderRadius: '2px', background: '#EEF1F6', overflow: 'hidden' }}><div className="loadbar" style={{ width: '40%', height: '4px', borderRadius: '2px', background: '#1F3D94' }}></div></div>
+<p style={{ margin: '20px 0 0', fontSize: '12px', fontWeight: '600', letterSpacing: '0.02em', color: '#1F3D94' }}>YOU'RE ON THE LIST</p>
+<h2 className="dialog-h" style={{ margin: '8px 0 0', fontSize: '32px', fontWeight: '500', letterSpacing: '-0.045em', color: '#14181F' }}>You're in. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '36px', color: '#1F3D94' }}>We'll be in touch.</span></h2>
+<p style={{ margin: '12px auto 0', maxWidth: '380px', fontSize: '15px', lineHeight: '23px', color: '#4A5160' }}>Check {form.email || 'your inbox'} for a confirmation. When seats open for payment, you'll be the first to hear.</p>
+<button type="button" onClick={closeBook} className="btn btn-g" style={{ marginTop: '24px', height: '44px', padding: '0 22px', border: '0', borderRadius: '999px', cursor: 'pointer', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #DDE2EC', color: '#14181F', fontFamily: '\'DM Sans\', sans-serif', fontSize: '15px', fontWeight: '500' }}>Back to the page</button>
 </div>
 </>)}
 </div>

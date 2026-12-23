@@ -22,7 +22,12 @@ a{color:inherit;text-decoration:none}
 @supports not (animation-timeline: view()){.hs-pin{height:auto!important;padding:104px 0}.hs-pin>.hs-track{overflow-x:auto;width:auto!important}}
 /* Hero art starts hidden so GSAP can bring it in without a flash */
 @media (prefers-reduced-motion:no-preference){.hero-in{opacity:0;visibility:hidden;will-change:transform}}
-:root{--zoom:1;--page-w:1440px;--bleed:0px;--fit:0px;--lift:0px;--text-lift:0px}
+:root{--zoom:1;--page-w:1440px;--bleed:0px;--fit:0px;--lift:0px;--text-lift:0px;--deck-top:104px;--art:.36}
+/* Stop iOS Safari from enlarging text it thinks is small. It enlarges the font
+   but not the fixed line-heights, which made lines overlap on phones. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Hero art wrappers only matter on phones (see the mobile block at the end) */
+.hero-art-wrap,.hero-art{display:contents}
 
 /* ---------- Buttons ---------- */
 /* Transform is built from variables so hover lift, press and the magnetic
@@ -100,3 +105,121 @@ html.is-loading{overflow:hidden}
 .ft-mark span:last-child{transition:color .3s}
 .ft-mark:hover span:last-child{color:#14181F}
 @media (prefers-reduced-motion:reduce){.ft-live{animation:none}}
+
+/* ---------- Phones and tablets (under 1024px) ----------
+   The page stops being a shrunken 1440px artboard and reflows at real size.
+   Most styles in Landing.tsx are inline, so these overrides need !important. */
+@media (max-width:1023px){
+  :root{--deck-top:16px}
+  .canvas{width:100%!important;display:flex!important;flex-direction:column}
+
+  /* Header: logo and the booking button; the section links live in the footer */
+  .top-head{z-index:5;height:64px!important;padding:0 20px!important;display:flex!important;justify-content:space-between}
+  .top-nav{display:none!important}
+  .top-head .btn{height:36px!important;padding:0 14px!important}
+
+  /* Hero: copy at real size, then the painted scene as one scaled picture */
+  .hero-sky{top:0!important;height:calc(600px + var(--art) * 640px)!important}
+  .hero-copy{order:1;position:relative!important;top:auto!important;padding:92px 20px 0}
+  .h-hero{font-size:46px!important;margin-top:18px!important}
+  .h-hero>span+span{font-size:54px!important;line-height:1}
+  .hero-p{width:auto!important;max-width:420px;font-size:16px!important;line-height:24px!important}
+  .hero-p br{display:none}
+  .cta-row{flex-wrap:wrap;padding:0 8px}
+  .hero-art-wrap{order:2;display:block!important;position:relative;height:calc(var(--art) * 650px);margin-top:36px;overflow:clip visible;pointer-events:none}
+  .hero-art-wrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(255,255,255,0),#fff)}
+  /* transform, not zoom: browsers disagree on how zoom treats an element's own offsets.
+     Shows art rows 250-900, centred on x 675. The two figures are moved 60px closer to the laptop (their hands still reach it),
+     so the scene can be scaled up to fill the width with both faces in view */
+  .hero-art{display:block!important;position:absolute;left:50%;top:0;width:1440px;height:1000px;transform-origin:50% 0;transform:translateX(-50%) scale(var(--art)) translate(45px,-250px)}
+  .hero-woman{left:-38px!important}
+  .hero-man{left:796px!important}
+  .hero-fade{display:none!important}
+  .flow{order:3;width:100%!important;margin-top:0!important;background:#fff}
+
+  /* Sections */
+  .sec{padding:64px 20px!important}
+  .sec-strip{padding:8px 20px 24px!important}
+  .sec-head{flex-direction:column;align-items:flex-start!important;gap:12px}
+  .hint{display:none!important}
+  .h-2{font-size:34px!important;line-height:1.05!important}
+  .h-2>span{font-size:39px!important}
+  .h-xl{font-size:38px!important;line-height:1.02!important}
+  .h-xl>span{font-size:44px!important}
+  .lede{font-size:16px!important;line-height:24px!important}
+
+  .strip-head{gap:12px}
+  .strip-head p{font-size:12px!important;white-space:nowrap}
+  .strip-head img{width:18px!important;height:18px!important}
+  .tool{width:148px!important;height:60px!important;font-size:15px!important}
+  .chips{flex-wrap:wrap;gap:8px!important;margin-top:28px!important}
+  .slop{height:34px!important;padding:0 14px!important;font-size:14px!important}
+
+  .who-grid{grid-template-columns:minmax(0,1fr)!important;gap:24px!important;margin-top:32px!important}
+  .persona{padding:14px 0!important;gap:14px!important}
+  .persona-name{font-size:30px!important}
+  .who-panel{padding:24px 20px!important}
+  .who-now{font-size:17px!important;line-height:26px!important}
+  .who-leave{font-size:15px!important;line-height:23px!important}
+
+  /* Curriculum deck: narrow numeral strip, height follows the text */
+  .deck{margin-top:32px!important}
+  .card{grid-template-columns:72px minmax(0,1fr)!important;height:auto!important;border-radius:12px!important;margin-bottom:14px!important}
+  .card-numeral{font-size:40px!important}
+  .card-body{padding:18px 18px 22px!important}
+  .card-title{font-size:28px!important;margin-top:26px!important}
+  .card-text{font-size:15px!important;line-height:22px!important}
+
+  /* What you leave with: a swipeable row instead of the scroll-driven slide */
+  .leave{height:auto!important}
+  .leave .hs-pin{height:auto!important;padding:64px 0!important}
+  .leave-head{padding:0 20px!important}
+  .leave .hs-track{animation:none!important;transform:none!important;width:auto!important;overflow-x:auto;padding:0 20px 4px!important;margin-top:32px!important;gap:14px!important;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none}
+  .leave .hs-track::-webkit-scrollbar{display:none}
+  .out{width:min(300px,78vw)!important;height:auto!important;scroll-snap-align:start}
+  .out-panel{height:240px!important}
+  .out-title{font-size:22px!important}
+
+  .inst-grid{grid-template-columns:minmax(0,1fr)!important;gap:40px!important;margin-top:32px!important}
+  .inst-photo{height:auto!important;aspect-ratio:4/4.4}
+  .inst-olu{background-size:186% auto!important;background-position:58% 25%!important}
+  .inst-ken{background-size:auto 123%!important;background-position:center 23%!important}
+  .inst-head{flex-direction:column;gap:2px}
+  .inst-name{font-size:24px!important}
+
+  .pricing{padding:56px 14px!important}
+  .price-card{width:auto!important;max-width:560px;padding:32px 18px 28px!important}
+  .h-price{font-size:32px!important}
+  .h-price>span{font-size:38px!important}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .stats>div:nth-child(3){border-left:0!important}
+  .stats>div:nth-child(n+3){border-top:1px solid #E6E8EE}
+  .prices{grid-template-columns:minmax(0,1fr)!important}
+  .price-num{font-size:34px!important}
+
+  .faq-grid{grid-template-columns:minmax(0,1fr)!important;gap:28px!important}
+  .faqb{font-size:17px!important;padding:18px 0!important}
+  .faq-a{padding:0 28px 20px 0!important;font-size:15px!important}
+
+  .final{height:auto!important;padding:72px 20px 220px}
+  .final-inner{padding-top:0!important}
+  .final-floor{top:auto!important;bottom:-30px;height:260px!important}
+
+  .foot{padding:40px 20px 0!important}
+  .foot-top{flex-direction:column;gap:24px!important}
+  .foot-nav{flex-wrap:wrap;gap:12px 20px!important}
+  .foot-meta{text-align:left!important}
+  .foot-partner{justify-content:flex-start!important}
+  .foot-bar{flex-direction:column;align-items:flex-start!important;gap:10px}
+  .ft-mark{font-size:15.5vw!important;margin-top:28px!important}
+
+  /* Booking form: a full-screen sheet that scrolls on its own */
+  .dialog{position:fixed!important;inset:0!important;overflow-y:auto;overscroll-behavior:contain}
+  .dialog-card{position:relative!important;top:auto!important;width:auto!important;max-width:640px;margin:12px max(12px,calc(50% - 320px))!important;padding:24px 18px 20px!important;border-radius:16px!important}
+  .dialog-h{font-size:26px!important}
+  .dialog-h>span{font-size:30px!important}
+  .form-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+  .as-grid{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  /* 16px or more, or iOS zooms the page in when a field is tapped */
+  .dialog input,.dialog textarea{font-size:16px!important}
+}
