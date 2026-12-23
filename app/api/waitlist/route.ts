@@ -1,20 +1,28 @@
 // Waitlist signups while payments are switched off.
 //
 // Each signup is:
+//   0. saved with every field in the Convex "waitlist" table (Convex dashboard >
+//      Data > waitlist), one row per email. This is the main list.
 //   1. saved as a Resend contact (Resend dashboard > Audience), so the list can
-//      be exported or emailed later, for example when checkout opens
+//      be emailed later, for example when checkout opens
 //   2. emailed to the organiser with every detail from the form
 //   3. sent a short "you're on the list" confirmation
 //
 // Environment (set in the Vercel project):
-//   RESEND_API_KEY      required
+//   NEXT_PUBLIC_CONVEX_URL  set automatically by `convex deploy` at build time
+//   WAITLIST_SECRET     required for Convex: the same value must be set in the
+//                       Convex dashboard (Settings > Environment Variables)
+//   RESEND_API_KEY      required for the emails
 //   RESEND_SEGMENT_ID   optional: put waitlist contacts in this segment
 //   WAITLIST_NOTIFY_TO  optional: who gets the signup emails (default below)
 //   WAITLIST_FROM       optional: sender, must be on a domain verified in Resend
 
 const NOTIFY_TO = process.env.WAITLIST_NOTIFY_TO || "Olu@olusworks.xyz";
 const FROM = process.env.WAITLIST_FROM || "Idea to Real <hello@mail.olusworks.xyz>";
-const ROLES = ["Designer", "Founder", "Solo builder"];
+import { ConvexHttpClient } from "convex/browser";
+import { anyApi } from "convex/server";
+
+const ROLES = ["Business owner", "Designer", "Founder", "Solo builder"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -57,9 +65,27 @@ export async function POST(req: Request) {
   if (!firstName) return json({ error: "Add your first name." }, 400);
   if (!whatsapp) return json({ error: "Add a valid WhatsApp number, like 803 000 1234." }, 400);
 
+  // 0. Convex: the full record, every field
+  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
+  const secret = process.env.WAITLIST_SECRET;
+  let saved = false;
+  if (convexUrl && secret) {
+    try {
+      await new ConvexHttpClient(convexUrl).mutation(anyApi.waitlist.add, {
+        secret, firstName, lastName, email, whatsapp, roles, idea,
+      });
+      saved = true;
+    } catch (e) {
+      console.error("waitlist convex:", e);
+    }
+  } else {
+    console.error("waitlist: Convex is not configured (NEXT_PUBLIC_CONVEX_URL or WAITLIST_SECRET missing)");
+  }
+
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.error("waitlist: RESEND_API_KEY is not set");
+    if (saved) return json({ ok: true });
     return json({ error: "The waitlist isn't open yet. Please try again shortly." }, 503);
   }
 
@@ -104,8 +130,8 @@ export async function POST(req: Request) {
     if (r.status === "rejected") console.error(`waitlist ${label}:`, r.reason);
   }
 
-  // The signup counts as saved if it reached the contact list or the organiser's inbox.
-  if (contact.status === "rejected" && notify.status === "rejected") {
+  // The signup counts as saved if it reached Convex, the contact list or the organiser's inbox.
+  if (!saved && contact.status === "rejected" && notify.status === "rejected") {
     return json({ error: "We couldn't save your spot. Please try again in a minute." }, 502);
   }
   return json({ ok: true });
