@@ -45,12 +45,17 @@ export async function POST(req: Request) {
   const email = clip(data.email, 320).toLowerCase();
   const firstName = clip(data.firstName, 80);
   const lastName = clip(data.lastName, 80);
-  const whatsapp = clip(data.whatsapp, 30);
+  // Nigerian mobile after the +234 prefix: accept 803..., 0803... or 234803..., spaces and dashes are fine
+  let phone = clip(data.whatsapp, 30).replace(/\D/g, "");
+  if (phone.length === 13 && phone.startsWith("234")) phone = phone.slice(3);
+  if (phone.length === 11 && phone.startsWith("0")) phone = phone.slice(1);
+  const whatsapp = /^[789]\d{9}$/.test(phone) ? `+234 ${phone.slice(0, 3)} ${phone.slice(3, 6)} ${phone.slice(6)}` : "";
   const idea = clip(data.idea, 2000);
   const roles = Array.isArray(data.roles) ? data.roles.filter((r): r is string => ROLES.includes(r as string)) : [];
 
   if (!EMAIL_RE.test(email)) return json({ error: "Enter a valid email address." }, 400);
   if (!firstName) return json({ error: "Add your first name." }, 400);
+  if (!whatsapp) return json({ error: "Add a valid WhatsApp number, like 803 000 1234." }, 400);
 
   const key = process.env.RESEND_API_KEY;
   if (!key) {
@@ -63,7 +68,7 @@ export async function POST(req: Request) {
   const rows: [string, string][] = [
     ["Name", name],
     ["Email", email],
-    ["WhatsApp", whatsapp ? `+234 ${whatsapp}` : "Not given"],
+    ["WhatsApp", whatsapp],
     ["Joining as", roles.length ? roles.join(", ") : "Not given"],
     ["Wants to build", idea || "Not given"],
   ];
