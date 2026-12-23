@@ -1,4 +1,8 @@
 {
+  "redirects": [
+    { "source": "/idea-to-real", "destination": "https://ideatoreal.olusworks.xyz", "permanent": false },
+    { "source": "/idea-to-real/:path*", "destination": "https://ideatoreal.olusworks.xyz/:path*", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
