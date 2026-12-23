@@ -10,9 +10,9 @@ import "lenis/dist/lenis.css";
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const PERSONAS = [
-  { name: "Designers", now: "You know how to make things look good in Figma. Now you want to go beyond handing off screens and build working products yourself.", leave: "A working product and a workflow that takes your design skills into code." },
-  { name: "Founders", now: "You have a business idea or an existing operation that needs better systems. You want to build useful tools without depending on endless handoffs.", leave: "A working version of your idea and a clearer way to build your business systems." },
-  { name: "Solo builders", now: "You have ideas you want to bring to life. You want to build independently without every project looking like another AI generated template.", leave: "A live project, a repeatable process, and better judgement about what you build." },
+  { name: "Business owners", now: "You run a business, or you're about to start one. You need a website, a booking system or a customer portal, and you're tired of waiting on agencies and developers to build it.", leave: "Your own business website or tool, live on a real link, and the skill to keep improving it yourself." },
+  { name: "Designers", now: "You design great screens. Now you want to move from designing to building, and hand clients working products instead of Figma files.", leave: "A working product, and a workflow that takes your designs all the way to a live link." },
+  { name: "Solo builders", now: "You have ideas you want to bring to life on your own, without every project looking like another AI generated template.", leave: "A live project, a process you can repeat, and more independence in how you create digital products." },
 ];
 const NUMS = ["I", "II", "III"];
 
@@ -20,7 +20,7 @@ const STEPS: [string, string, string, string][] = [
   ["I", "The autopsy", "WEEK 1", "Take apart a real tool Olu built and see why the small details matter."],
   ["II", "The brief", "WEEK 1", "Turn a rough idea into a brief AI can actually follow."],
   ["III", "First build", "WEEK 1", "Claude, Figma and Claude Code working together. Leave with something running."],
-  ["IV", "Build time", "WEEK 2", "Build your own project, with Olu, Kenny and the cohort on hand."],
+  ["IV", "Build time", "WEEK 2", "Build your own project, with Oluwanifemi, Kehinde and the cohort on hand."],
   ["V", "Taste roast", "WEEK 2", "Your build on screen. Honest, kind, specific feedback."],
   ["VI", "Systems", "WEEK 3", "Tokens, components and rules so every build stays consistent."],
   ["VII", "Ship it", "WEEK 3", "Deploy to a real link and demo it to the cohort."],
@@ -42,7 +42,8 @@ const FAQS = [
   { q: "Which tools do I need to pay for?", a: "You need at least Claude Pro ($20 a month), which includes Claude Code. Figma, GitHub, Vercel and Convex all have free plans that cover the course." },
   { q: "What if I miss a live session?", a: "Every session is recorded, so you can catch up." },
   { q: "How do I pay?", a: "Payment opens soon. Join the waitlist and we'll email you as soon as seats open, with a link to pay by card, transfer or USSD through Paystack. Your receipt and welcome pack arrive by email." },
-  { q: "I'm not a designer. Will I keep up?", a: "Yes. It's built for founders and solo builders too. Just come ready to build." },
+  { q: "I'm not a designer. Will I keep up?", a: "Yes. It's built for business owners and solo builders too. Bring the idea, we'll handle the how." },
+  { q: "Can I make money from this?", a: "You can use it in your own business, or offer website and product builds to clients. We teach the skill. What you earn from it depends on you, so we don't promise income." },
   { q: "What is the refund policy?", a: "Full refund if you don't join. No refunds once class starts." },
   { q: "Who is PekinsonX?", a: "Our partner on Idea to Real. [PLACEHOLDER]." },
 ];
@@ -300,6 +301,7 @@ export default function Landing() {
       "[role='tablist'] > button", "[role='tabpanel']",
       "#curriculum > div:first-child > div > *", "#curriculum > div:first-child > p", "#curriculum .card", "#curriculum > div:last-child",
       "#leave .hs-pin > div:first-child > div > *", "#leave .hs-pin > div:first-child > p", "#leave .out",
+      "#build > p", "#build > h2", "#build .ex", "#build .ways > div",
       "#instructor > p", "#instructor > h2", "#instructor .inst",
       "#pricing > div", "#pricing > div > *",
       "#faq > div:first-child > *", "#faq > div:last-child > div",
@@ -498,7 +500,7 @@ export default function Landing() {
 <section className="hero-copy" style={{ position: 'absolute', left: '0', right: '0', top: add(136, '--text-lift'), display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
 <span className="hero-in hero-rise" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', height: '30px', padding: '0 12px 0 6px', borderRadius: '999px', background: '#F2F5FC', fontSize: '13px', letterSpacing: '-0.01em', color: '#4A5160' }}><span style={{ display: 'inline-flex', alignItems: 'center', height: '20px', padding: '0 8px', borderRadius: '999px', background: '#FFFFFF', color: '#1F3D94', fontWeight: '600', fontSize: '12px' }}>Cohort 01</span>Starts {START_DATE} · Live online</span>
 <h1 className="h-hero" style={{ margin: '22px 0 0', fontSize: '68px', fontWeight: '500', lineHeight: '0.98', letterSpacing: '-0.05em' }}><span className="hero-in hero-rise" style={{ display: 'block' }}>Build with AI</span><span className="hero-in hero-rise" style={{ display: 'block',  fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '80px', letterSpacing: '-0.02em', color: '#1F3D94' }}>without the slop.</span></h1>
-<p className="hero-in hero-rise hero-p" style={{ margin: '20px 0 0', width: '548px', fontSize: '18px', lineHeight: '27px', letterSpacing: '-0.015em', color: '#4A5160' }}>Take one idea from a rough brief to a live link in three weeks.{" "}<br  />Live online with Claude, Figma and Claude Code. 30 seats only.</p>
+<p className="hero-in hero-rise hero-p" style={{ margin: '20px 0 0', width: '548px', fontSize: '18px', lineHeight: '27px', letterSpacing: '-0.015em', color: '#4A5160' }}>Turn your idea into a website, an app or a product you can sell.{" "}<br  />Three weeks, live online, with two designers who ship. 30 seats only.</p>
 <div className="hero-in hero-rise cta-row" style={{ marginTop: '30px', display: 'flex', justifyContent: 'center', gap: '10px' }}>
 <button className="btn btn-p" onClick={openBook} style={{ border: '0', cursor: 'pointer', fontFamily: '\'DM Sans\', sans-serif', display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#E3EAFA', boxShadow: 'inset 0 0 0 1px rgba(31,61,148,0.18)', color: '#1F3D94', fontSize: '15px', fontWeight: '600', letterSpacing: '-0.015em' }}>Join the waitlist<span className="btn-arrow" aria-hidden="true" style={{ width: '30px', height: '30px', marginLeft: '12px', marginRight: '-14px', borderRadius: '50%', background: '#1F3D94', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><svg width="12" height="10" viewBox="0 0 12 10"><path d="M0 5h10M6 1l4 4-4 4" fill="none" stroke="#fff" strokeWidth="1.5"></path></svg></span></button>
 <a className="btn btn-g" href="#curriculum" style={{ display: 'inline-flex', alignItems: 'center', height: '48px', padding: '0 24px', borderRadius: '999px', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #E3E6EC', color: '#14181F', fontSize: '15px', fontWeight: '500', letterSpacing: '-0.015em' }}>View curriculum</a>
@@ -509,7 +511,7 @@ export default function Landing() {
 <div className="flow" style={{ position: 'relative', marginTop: add(790, '--fit'), width: '1440px' }}>
 <section id="course" className="hero-in hero-strip sec sec-strip" aria-label="Tools and partner" style={{ padding: '70px 120px 40px' }}>
 <div className="strip-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '14px' }}>
-<p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>What you'll build with</p>
+<p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>The tools we'll use</p>
 <p style={{ margin: '0', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#4A5160' }}>In partnership with <img src="/assets/f144d099162949bb1b920b7209afde40.png" alt="PekinsonX logo" style={{ width: '22px', height: '22px', display: 'block', flex: 'none' }} /><strong style={{ fontWeight: '600', color: '#14181F' }}>PekinsonX</strong></p>
 </div>
 <div className="tools marquee" style={{ borderTop: '1px solid #E6E8EE', borderBottom: '1px solid #E6E8EE' }}>
@@ -559,6 +561,53 @@ export default function Landing() {
 </div>
 </div>
 </div>
+</section>
+<section id="build" aria-label="What you could build" className="sec" style={{ padding: '112px 120px', background: '#FFFFFF' }}>
+<p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>What you could build</p>
+<h2 className="h-2" style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Real things. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>For you or your clients.</span></h2>
+<div className="ex-grid" style={{ marginTop: '48px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px' }}>
+<article className="ex" style={{ padding: '26px 26px 28px', background: '#FFFFFF', border: '1px solid #E3E8F2', borderRadius: '8px' }}>
+<p style={{ margin: '0', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>01</p>
+<h3 style={{ margin: '14px 0 0', fontSize: '24px', fontWeight: '500', letterSpacing: '-0.035em', color: '#14181F' }}>Business website</h3>
+<p style={{ margin: '6px 0 0', fontSize: '15px', lineHeight: '23px', color: '#6B7280' }}>Your brand, your services, your bookings. Live and yours to edit.</p>
+</article>
+<article className="ex" style={{ padding: '26px 26px 28px', background: '#FFFFFF', border: '1px solid #E3E8F2', borderRadius: '8px' }}>
+<p style={{ margin: '0', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>02</p>
+<h3 style={{ margin: '14px 0 0', fontSize: '24px', fontWeight: '500', letterSpacing: '-0.035em', color: '#14181F' }}>Online store</h3>
+<p style={{ margin: '6px 0 0', fontSize: '15px', lineHeight: '23px', color: '#6B7280' }}>Products, cart and checkout for a business that sells.</p>
+</article>
+<article className="ex" style={{ padding: '26px 26px 28px', background: '#FFFFFF', border: '1px solid #E3E8F2', borderRadius: '8px' }}>
+<p style={{ margin: '0', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>03</p>
+<h3 style={{ margin: '14px 0 0', fontSize: '24px', fontWeight: '500', letterSpacing: '-0.035em', color: '#14181F' }}>Booking system</h3>
+<p style={{ margin: '6px 0 0', fontSize: '15px', lineHeight: '23px', color: '#6B7280' }}>Appointments, slots and reminders for a salon, clinic or studio.</p>
+</article>
+<article className="ex" style={{ padding: '26px 26px 28px', background: '#FFFFFF', border: '1px solid #E3E8F2', borderRadius: '8px' }}>
+<p style={{ margin: '0', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>04</p>
+<h3 style={{ margin: '14px 0 0', fontSize: '24px', fontWeight: '500', letterSpacing: '-0.035em', color: '#14181F' }}>Customer portal</h3>
+<p style={{ margin: '6px 0 0', fontSize: '15px', lineHeight: '23px', color: '#6B7280' }}>A place for clients to log in, track orders and see their history.</p>
+</article>
+<article className="ex" style={{ padding: '26px 26px 28px', background: '#FFFFFF', border: '1px solid #E3E8F2', borderRadius: '8px' }}>
+<p style={{ margin: '0', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>05</p>
+<h3 style={{ margin: '14px 0 0', fontSize: '24px', fontWeight: '500', letterSpacing: '-0.035em', color: '#14181F' }}>Marketplace</h3>
+<p style={{ margin: '6px 0 0', fontSize: '15px', lineHeight: '23px', color: '#6B7280' }}>Buyers and sellers in one place, from listings to payments.</p>
+</article>
+<article className="ex" style={{ padding: '26px 26px 28px', background: '#FFFFFF', border: '1px solid #E3E8F2', borderRadius: '8px' }}>
+<p style={{ margin: '0', fontFamily: MONO, fontSize: '12px', color: '#8A92A3' }}>06</p>
+<h3 style={{ margin: '14px 0 0', fontSize: '24px', fontWeight: '500', letterSpacing: '-0.035em', color: '#14181F' }}>Client projects</h3>
+<p style={{ margin: '6px 0 0', fontSize: '15px', lineHeight: '23px', color: '#6B7280' }}>Websites and tools you design and build for paying clients.</p>
+</article>
+</div>
+<div className="ways" style={{ marginTop: '16px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px' }}>
+<div style={{ padding: '28px 30px', borderRadius: '8px', background: '#F2F5FC' }}>
+<p style={{ margin: '0', fontSize: '13px', fontWeight: '600', color: '#1F3D94' }}>In your own business</p>
+<p style={{ margin: '8px 0 0', fontSize: '19px', lineHeight: '28px', letterSpacing: '-0.015em', color: '#14181F' }}>Build the website and tools you would normally pay an agency for, and change them whenever you like.</p>
+</div>
+<div style={{ padding: '28px 30px', borderRadius: '8px', background: '#1F3D94' }}>
+<p style={{ margin: '0', fontSize: '13px', fontWeight: '600', color: '#C9D5F2' }}>As a service</p>
+<p style={{ margin: '8px 0 0', fontSize: '19px', lineHeight: '28px', letterSpacing: '-0.015em', color: '#FFFFFF' }}>Offer website and product builds to clients, designed with taste and shipped to a real link.</p>
+</div>
+</div>
+<p style={{ margin: '18px 0 0', fontSize: '13px', color: '#8A92A3' }}>We teach the skill. What you earn from it depends on you, so we don't promise income.</p>
 </section>
 <section id="curriculum" aria-label="Curriculum" className="sec" style={{ padding: '112px 120px 120px', background: '#FFFFFF' }}>
 <div className="sec-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
@@ -680,6 +729,7 @@ export default function Landing() {
 <section id="instructor" aria-label="Instructors" className="sec" style={{ padding: '112px 120px', background: '#FFFFFF' }}>
 <p style={{ margin: '0', fontSize: '13px', fontWeight: '600', letterSpacing: '-0.01em', color: '#1F3D94' }}>Your instructors</p>
 <h2 className="h-2" style={{ margin: '14px 0 0', fontSize: '52px', fontWeight: '500', lineHeight: '1.0', letterSpacing: '-0.045em' }}>Two builders. <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontWeight: '500', fontSize: '60px', letterSpacing: '-0.015em', color: '#1F3D94' }}>One room.</span></h2>
+<p className="lede" style={{ margin: '18px 0 0', maxWidth: '640px', fontSize: '18px', lineHeight: '28px', letterSpacing: '-0.015em', color: '#4A5160' }}>Between them: design led across 15+ organisations in four countries, and real products designed, built and shipped end to end. Not another AI course from people who only talk about AI.</p>
 <div className="inst-grid" style={{ marginTop: '48px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px' }}>
 <article className="inst" style={{ transition: 'transform 0.25s' }}>
 <div className="inst-photo inst-olu" style={{ height: '460px', borderRadius: '8px', background: 'url("/assets/c3735da2b90c9fbfe34bf421c9351434.webp") -294px -227px / 1095px auto no-repeat, #E2DCAE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', color: '#6B7280' }}><br  /></div>
@@ -687,7 +737,8 @@ export default function Landing() {
 <h3 className="inst-name" style={{ margin: '0', fontSize: '30px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>Oluwanifemi Osunsanya</h3>
 <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '20px', color: '#1F3D94' }}>Senior product designer</span>
 </div>
-<p style={{ margin: '8px 0 0', maxWidth: '480px', fontSize: '16px', lineHeight: '25px', color: '#4A5160' }}>Designs and ships fintech and internal tools. Built MomentOS on his own, end to end.</p>
+<p className="inst-stat" style={{ margin: '14px 0 0', fontSize: '15px', fontWeight: '600', color: '#1F3D94' }}>Designs and builds the products he ships</p>
+<p style={{ margin: '6px 0 0', maxWidth: '480px', fontSize: '16px', lineHeight: '25px', color: '#4A5160' }}>Senior product designer across fintech, B2B and internal tools, who takes his own designs all the way to live code. Built MomentOS on his own, end to end.</p>
 </article>
 <article className="inst" style={{ transition: 'transform 0.25s' }}>
 <div className="inst-photo inst-ken" style={{ height: '460px', borderRadius: '8px', background: 'url("/assets/59b95ed1deb87fa08f6d129c54cb4f7b.jpg") center -24px / auto 566px no-repeat, #1A2133', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', color: '#6B7280' }}><br  /></div>
@@ -695,7 +746,8 @@ export default function Landing() {
 <h3 className="inst-name" style={{ margin: '0', fontSize: '30px', fontWeight: '500', letterSpacing: '-0.04em', color: '#14181F' }}>Kehinde Okunola</h3>
 <span style={{ fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '20px', color: '#1F3D94' }}>Lead product designer</span>
 </div>
-<p style={{ margin: '8px 0 0', maxWidth: '480px', fontSize: '16px', lineHeight: '25px', color: '#4A5160' }}>Product Designer and Design Lead who has led design at 15+ organisations across Nigeria, the UK, the USA and Australia, in fintech, digital banking, cross-border payments, health tech, marketplaces and SaaS.</p>
+<p className="inst-stat" style={{ margin: '14px 0 0', fontSize: '15px', fontWeight: '600', color: '#1F3D94' }}>Led product design at 15+ organisations</p>
+<p style={{ margin: '6px 0 0', maxWidth: '480px', fontSize: '16px', lineHeight: '25px', color: '#4A5160' }}>Product Designer and Design Lead who has led design at 15+ organisations across Nigeria, the UK, the USA and Australia, in fintech, digital banking, cross-border payments, health tech, marketplaces and SaaS.</p>
 </article>
 </div>
 </section>
