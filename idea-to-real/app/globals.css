@@ -1,0 +1,102 @@
+body{margin:0;background:#FFFFFF}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.arrow,.seg{transition:background .2s,box-shadow .2s,color .2s,transform .2s}
+.btn-p:hover{background:#DCE4F8!important}
+.btn-g:hover{box-shadow:inset 0 0 0 1px #1F3D94!important;color:#1F3D94!important}
+.arrow:hover{box-shadow:inset 0 0 0 1px #1F3D94!important;background:#F2F5FC!important}
+.seg:hover{color:#14181F!important}
+.navl{transition:color .2s}.navl:hover{color:#14181F}
+.tool{transition:opacity .2s,color .2s}.tools:hover .tool{opacity:.4}.tools .tool:hover{opacity:1;color:#14181F!important}
+.out:hover{border-color:#B9C6E6!important;transform:translateY(-2px)}
+.step:hover .dot{transform:scale(1.2)}
+.faqb span{transition:color .2s}.faqb:hover span{color:#1F3D94}
+.slop{transition:background .2s,color .2s}.slop:hover{background:#E9EEFA!important;color:#1F3D94!important}
+.inst:hover{transform:translateY(-3px)}
+.inp:focus-within,.inp:focus{box-shadow:inset 0 0 0 1.5px #1F3D94,0 0 0 4px #E9EEFA!important}
+.as{transition:background .2s,color .2s}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}.loadbar{animation:load 1.2s ease-in-out infinite}
+@keyframes hs-slide{from{transform:translateX(0)}to{transform:translateX(-1320px)}}
+@supports (animation-timeline: view()){.hs-track{animation:hs-slide linear both;animation-timeline:--hs;animation-range:cover 10% cover 90%}}
+@supports not (animation-timeline: view()){.hs-pin{height:auto!important;padding:104px 0}.hs-pin>.hs-track{overflow-x:auto;width:auto!important}}
+/* Hero art starts hidden so GSAP can bring it in without a flash */
+@media (prefers-reduced-motion:no-preference){.hero-in{opacity:0;visibility:hidden;will-change:transform}}
+:root{--zoom:1;--page-w:1440px;--bleed:0px;--fit:0px;--lift:0px;--text-lift:0px}
+
+/* ---------- Buttons ---------- */
+/* Transform is built from variables so hover lift, press and the magnetic
+   pull (--mx/--my, set from Landing.tsx) can all apply at once. */
+.btn{--mx:0px;--my:0px;--bl:0px;--bs:1;position:relative;isolation:isolate;overflow:hidden;
+  transform:translate3d(var(--mx),calc(var(--my) + var(--bl)),0) scale(var(--bs));
+  transition:background .25s,box-shadow .25s,color .25s,transform .45s cubic-bezier(.2,.9,.25,1)}
+.btn:hover{--bl:-2px}
+.btn:active{--bs:.95;transition-duration:.25s,.25s,.25s,.12s}
+.btn:focus-visible{outline:2px solid #1F3D94;outline-offset:3px}
+
+/* Primary: a soft light sweeps across on hover */
+.btn-p:hover{box-shadow:inset 0 0 0 1px rgba(31,61,148,.32)!important}
+.btn-p::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.85) 50%,transparent 75%);transform:translateX(-120%)}
+.btn-p:hover::after{transform:translateX(120%);transition:transform .8s cubic-bezier(.3,.7,.2,1)}
+
+/* Arrow chip: grows a little and the arrow shoots out and comes back in */
+.btn-arrow{overflow:hidden;transition:transform .35s cubic-bezier(.2,.9,.25,1)}
+.btn:hover .btn-arrow{transform:scale(1.1)}
+.btn:hover .btn-arrow svg{animation:arrow-through .5s cubic-bezier(.6,0,.25,1)}
+@keyframes arrow-through{0%{transform:translateX(0)}45%{transform:translateX(16px)}46%{transform:translateX(-16px)}100%{transform:translateX(0)}}
+
+/* Ghost: a pale fill rises from the bottom */
+.btn-g::before{content:"";position:absolute;inset:1px;z-index:-1;border-radius:inherit;background:#F2F5FC;
+  transform:scaleY(0);transform-origin:50% 100%;transition:transform .4s cubic-bezier(.2,.9,.25,1)}
+.btn-g:hover::before{transform:scaleY(1)}
+
+/* Solid (Confirm and pay) */
+.btn-s:hover{background:#19337D!important}
+
+@media (prefers-reduced-motion:reduce){
+  .btn,.btn::before,.btn::after,.btn-arrow{transition:none!important}
+  .btn:hover{--bl:0px}
+  .btn-p::after{display:none}
+  .btn:hover .btn-arrow svg{animation:none}
+}
+
+/* ---------- Tools marquee ("What you'll build with") ---------- */
+/* Two identical sets side by side; sliding by one set's width loops seamlessly. */
+.marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marquee-track{display:flex;width:max-content;animation:marquee 28s linear infinite}
+.marquee-set{display:flex}
+.marquee:hover .marquee-track{animation-play-state:paused}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){
+  .marquee{-webkit-mask-image:none;mask-image:none}
+  .marquee-track{animation:none}
+  .marquee-set+.marquee-set{display:none}
+}
+
+/* ---------- Section reveals (classes added by Landing.tsx on scroll) ---------- */
+/* transition is !important to override inline `transition: transform` on cards;
+   transform/border-color stay in the list so card hovers still animate. */
+.rv{opacity:0;translate:0 44px;filter:blur(6px);
+  transition:opacity .9s cubic-bezier(.2,.8,.2,1) var(--d,0s),translate 1.1s cubic-bezier(.2,.8,.2,1) var(--d,0s),filter .9s cubic-bezier(.2,.8,.2,1) var(--d,0s),transform .25s,border-color .25s!important}
+.rv.in{opacity:1;translate:0 0;filter:none}
+
+/* ---------- Preloader ---------- */
+html.is-loading{overflow:hidden}
+
+/* ---------- Footer ---------- */
+/* Links: underline draws in from the left, leaves to the right */
+.ftl{background:linear-gradient(currentColor,currentColor) no-repeat 100% 100%/0% 1px;padding-bottom:3px;transition:color .2s,background-size .35s cubic-bezier(.2,.8,.2,1)}
+.ftl:hover{color:#14181F;background-position:0% 100%;background-size:100% 1px}
+/* Live dot next to the Lagos clock */
+.ft-live{width:6px;height:6px;border-radius:50%;background:#1E9E5A;animation:ft-pulse 2.4s ease-in-out infinite}
+@keyframes ft-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+/* Back to top: arrow nudges up */
+.ft-top{transition:color .2s}.ft-top:hover{color:#14181F!important}
+.ft-top-arrow{display:inline-flex;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.ft-top:hover .ft-top-arrow{transform:translateY(-3px)}
+.ft-top:focus-visible{outline:2px solid #1F3D94;outline-offset:4px}
+/* Big wordmark: "Real" leans in on hover */
+.ft-mark span:last-child{transition:color .3s}
+.ft-mark:hover span:last-child{color:#14181F}
+@media (prefers-reduced-motion:reduce){.ft-live{animation:none}}
