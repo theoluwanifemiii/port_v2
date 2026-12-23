@@ -9,10 +9,9 @@
 //   3. sent a short "you're on the list" confirmation
 //
 // Environment (set in the Vercel project):
-//   NEXT_PUBLIC_CONVEX_URL  set automatically by `convex deploy` at build time
-//   WAITLIST_SECRET     required for Convex: the same value must be set in the
-//                       Convex dashboard (Settings > Environment Variables)
-//   RESEND_API_KEY      required for the emails
+//   NEXT_PUBLIC_CONVEX_URL  optional: set by `convex deploy` at build time;
+//                       falls back to the deployment below
+//   RESEND_API_KEY      optional: needed for the emails
 //   RESEND_SEGMENT_ID   optional: put waitlist contacts in this segment
 //   WAITLIST_NOTIFY_TO  optional: who gets the signup emails (default below)
 //   WAITLIST_FROM       optional: sender, must be on a domain verified in Resend
@@ -22,7 +21,8 @@ const FROM = process.env.WAITLIST_FROM || "Idea to Real <hello@mail.olusworks.xy
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi } from "convex/server";
 
-const ROLES = ["Business owner", "Designer", "Founder", "Solo builder"];
+const CONVEX_URL = "https://merry-wombat-529.convex.cloud";
+const ROLES = ["Designer", "Founder", "Solo builder"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -66,20 +66,15 @@ export async function POST(req: Request) {
   if (!whatsapp) return json({ error: "Add a valid WhatsApp number, like 803 000 1234." }, 400);
 
   // 0. Convex: the full record, every field
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-  const secret = process.env.WAITLIST_SECRET;
+  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL || CONVEX_URL;
   let saved = false;
-  if (convexUrl && secret) {
-    try {
-      await new ConvexHttpClient(convexUrl).mutation(anyApi.waitlist.add, {
-        secret, firstName, lastName, email, whatsapp, roles, idea,
-      });
-      saved = true;
-    } catch (e) {
-      console.error("waitlist convex:", e);
-    }
-  } else {
-    console.error("waitlist: Convex is not configured (NEXT_PUBLIC_CONVEX_URL or WAITLIST_SECRET missing)");
+  try {
+    await new ConvexHttpClient(convexUrl).mutation(anyApi.waitlist.add, {
+      firstName, lastName, email, whatsapp, roles, idea,
+    });
+    saved = true;
+  } catch (e) {
+    console.error("waitlist convex:", e);
   }
 
   const key = process.env.RESEND_API_KEY;
