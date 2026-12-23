@@ -1,9 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://olusworks.xyz/sitemap.xml
-
-# SEO Notes:
-# - This allows all pages to be crawled.
-# - The sitemap link helps Google discover your pages faster.
-# - No disallow rules, since this is a public portfolio site.
