@@ -1,4 +1,5 @@
-import { mutationGeneric as mutation } from "convex/server";
+import { mutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 
 // Called by the site's /api/waitlist route, which checks the form first.
@@ -17,6 +18,7 @@ export const add = mutation({
     whatsapp: v.string(),
     roles: v.array(v.string()),
     idea: v.string(),
+    source: v.optional(v.string()),
   },
   handler: async (ctx, a) => {
     const email = cut(a.email, 320).toLowerCase();
@@ -28,6 +30,7 @@ export const add = mutation({
       roles: a.roles.filter((r) => ROLES.includes(r)).slice(0, 3),
       idea: cut(a.idea, 2000),
     };
+    const source = cut(a.source ?? "", 40).toLowerCase() || undefined;
     if (!EMAIL_RE.test(email) || !person.firstName || !person.whatsapp) {
       throw new Error("Missing or invalid details");
     }
@@ -44,17 +47,22 @@ export const add = mutation({
         whatsapp: existing.whatsapp || person.whatsapp,
         roles: existing.roles.length ? existing.roles : person.roles,
         idea: existing.idea || person.idea,
+        source: existing.source || source,
         signups: existing.signups + 1,
         updatedAt: now,
       });
       return existing._id;
     }
-    return await ctx.db.insert("waitlist", {
+    const id = await ctx.db.insert("waitlist", {
       ...person,
-      status: "waitlist",
+      source,
+      status: "new",
+      stage: "lead",
       signups: 1,
       createdAt: now,
       updatedAt: now,
     });
+    await ctx.scheduler.runAfter(0, internal.emails.signupEmails, { id });
+    return id;
   },
 });

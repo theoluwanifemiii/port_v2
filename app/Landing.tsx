@@ -2,6 +2,8 @@
 
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import gsap from "gsap";
+import { ConvexHttpClient } from "convex/browser";
+import { anyApi } from "convex/server";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -165,6 +167,31 @@ function runPreloader(root: HTMLElement, onReveal: () => void, reduced: boolean)
   return () => { cancelled = true; };
 }
 
+const CONVEX_URL = process.env.NEXT_PUBLIC_CONVEX_URL || "https://merry-wombat-529.convex.cloud";
+const SOURCE_KEY = "itr_source";
+
+// Where a visitor came from, kept from their first visit: a ?src= (or
+// utm_source / ref) tag on the link wins, otherwise the referring site.
+function captureSource() {
+  try {
+    if (localStorage.getItem(SOURCE_KEY)) return;
+    const q = new URLSearchParams(location.search);
+    let s = (q.get("src") || q.get("utm_source") || q.get("ref") || "").toLowerCase();
+    if (!s && document.referrer) {
+      const host = new URL(document.referrer).hostname.replace(/^www\./, "");
+      if (!host.endsWith("olusworks.xyz")) s = host;
+    }
+    const known: [RegExp, string][] = [
+      [/instagram|^ig$/, "instagram"], [/whatsapp|^wa(\.me)?$/, "whatsapp"], [/linkedin|lnkd\.in/, "linkedin"],
+      [/^t\.co$|twitter|^x(\.com)?$/, "x"], [/facebook|fb\.com|^fb$/, "facebook"], [/tiktok/, "tiktok"], [/google/, "google"],
+    ];
+    for (const [re, name] of known) if (re.test(s)) { s = name; break; }
+    s = s.replace(/[^a-z0-9._-]/g, "").slice(0, 40);
+    if (s) localStorage.setItem(SOURCE_KEY, s);
+  } catch {}
+}
+const savedSource = () => { try { return localStorage.getItem(SOURCE_KEY) || "direct"; } catch { return "direct"; } };
+
 export default function Landing() {
   const [persona, setPersona] = useState(0);
   const [open, setOpen] = useState(0);
@@ -177,6 +204,15 @@ export default function Landing() {
     return () => window.clearTimeout(t);
   }, []);
   const price = earlyBird ? PRICE_EARLY : PRICE_FULL;
+  // Live seats left, from the same count the admin uses
+  const [seatsLeft, setSeatsLeft] = useState<number | null>(null);
+  useEffect(() => {
+    captureSource();
+    new ConvexHttpClient(CONVEX_URL)
+      .query(anyApi.public.seats, {})
+      .then((s: { left: number }) => setSeatsLeft(s.left))
+      .catch(() => {});
+  }, []);
   const [as, setAs] = useState<number[]>([]);
   // Waitlist form (payments are off until Paystack is verified)
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", whatsapp: "", idea: "", company: "" });
@@ -431,7 +467,7 @@ export default function Landing() {
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, roles: joinAs.filter((j) => j.on).map((j) => j.name) }),
+        body: JSON.stringify({ ...form, roles: joinAs.filter((j) => j.on).map((j) => j.name), source: savedSource() }),
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(out.error || "We couldn't save your spot. Please try again.");
@@ -759,7 +795,7 @@ export default function Landing() {
 <div className="stats" style={{ marginTop: '32px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', borderTop: '1px solid #E6E8EE', borderBottom: '1px solid #E6E8EE' }}>
 <div style={{ padding: '18px 8px' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>3</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>weeks</p></div>
 <div style={{ padding: '18px 8px', borderLeft: '1px solid #E6E8EE' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>100%</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>live online</p></div>
-<div style={{ padding: '18px 8px', borderLeft: '1px solid #E6E8EE' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>30</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>seats only</p></div>
+<div style={{ padding: '18px 8px', borderLeft: '1px solid #E6E8EE' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>{seatsLeft ?? 30}</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>{seatsLeft !== null && seatsLeft < 30 ? 'seats left' : 'seats only'}</p></div>
 <div style={{ padding: '18px 8px', borderLeft: '1px solid #E6E8EE' }}><p style={{ margin: '0', fontFamily: '\'Cormorant Garamond\', serif', fontStyle: 'italic', fontSize: '30px', color: '#14181F' }}>All</p><p style={{ margin: '2px 0 0', fontSize: '13px', color: '#4A5160' }}>sessions recorded</p></div>
 </div>
 <div className="prices" style={{ marginTop: '28px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px' }}>
