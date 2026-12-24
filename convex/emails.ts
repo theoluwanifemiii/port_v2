@@ -63,3 +63,50 @@ export const signupEmails = internalAction({
     ]);
   },
 });
+
+// Invite a new admin. Run from the Convex dashboard or CLI:
+//   npx convex run emails:sendAdminInvite '{"to":"name@example.com","name":"Kenny"}'
+// The email must also be in ADMIN_EMAILS for sign in to work.
+export const sendAdminInvite = internalAction({
+  args: { to: v.string(), name: v.string() },
+  handler: async (_ctx, { to, name }) => {
+    const key = process.env.RESEND_API_KEY;
+    if (!key) throw new Error("RESEND_API_KEY is not set");
+    const from = process.env.MAIL_FROM || "Idea to Real <hello@mail.olusworks.xyz>";
+    const url = "https://ideatoreal.olusworks.xyz/admin";
+    const text = `Hi ${name},
+
+The Idea to Real admin is live. Everyone who joins the waitlist shows up there as a lead, and once they pay we move them to Students, with their payment, onboarding checklist, attendance and project all in one place.
+
+Sign in here: ${url}
+
+Enter ${to} and tap Send code. A 6 digit code will land in your inbox, and you'll stay signed in for 30 days on that device.
+
+A few things you can do:
+• Move leads through New, Contacted, Interested or Not now
+• Add notes and set follow up dates
+• Tap WhatsApp on any lead to message them directly
+• Mark someone as paid when their payment comes in
+
+Every change shows in the Activity tab with your name on it, so we can both see who did what.
+
+Olu`;
+    const html = `<div style="font-family:Helvetica,Arial,sans-serif;color:#14181F;font-size:15px;line-height:23px;max-width:520px">
+<p>Hi ${esc(name)},</p>
+<p>The Idea to Real admin is live. Everyone who joins the waitlist shows up there as a lead, and once they pay we move them to Students, with their payment, onboarding checklist, attendance and project all in one place.</p>
+<p style="margin:24px 0"><a href="${url}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#1F3D94;color:#fff;text-decoration:none;font-weight:600">Open the admin</a></p>
+<p>Enter <b>${esc(to)}</b> and tap Send code. A 6 digit code will land in your inbox, and you'll stay signed in for 30 days on that device.</p>
+<p>A few things you can do:</p>
+<ul style="padding-left:20px;color:#4A5160"><li>Move leads through New, Contacted, Interested or Not now</li><li>Add notes and set follow up dates</li><li>Tap WhatsApp on any lead to message them directly</li><li>Mark someone as paid when their payment comes in</li></ul>
+<p>Every change shows in the Activity tab with your name on it, so we can both see who did what.</p>
+<p>Olu</p></div>`;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [to], reply_to: "Olu@olusworks.xyz", subject: "Your access to the Idea to Real admin", text, html }),
+    });
+    const body = await res.text();
+    if (!res.ok) throw new Error(`Resend ${res.status}: ${body.slice(0, 300)}`);
+    return "sent";
+  },
+});
