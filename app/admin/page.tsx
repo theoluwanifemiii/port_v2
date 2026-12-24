@@ -263,6 +263,19 @@ function Login({ onSignedIn }: { onSignedIn: (token: string) => void }) {
             </label>
             {error && <p className="err">{error}</p>}
             <button className="btn btn-p btn-wide" disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
+            <div className="login-alt">
+              <button
+                type="button"
+                className="lnk"
+                onClick={() => {
+                  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter your email address first.");
+                  setError("");
+                  setStep("code");
+                }}
+              >
+                I already have a code
+              </button>
+            </div>
           </form>
         ) : (
           <form onSubmit={verify}>
